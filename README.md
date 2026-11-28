@@ -2,7 +2,35 @@
 
 Mikrotjenester som svarer ut behov ved å hente data fra ulike registre.
 
-Dette er for øvrig et skikkelig bra sted å skrive navnene på hver tjeneste og en one-liner om hva de er ment å gjøre. Og så kan man bruke README for hver tjeneste for å beskrive nøyere.
+De fleste appene lytter etter behov på rapiden, henter data fra én ekstern kilde og svarer med en løsning. Noen oversetter i stedet hendelser fra andre team til meldinger på rapiden. Hver app har en egen README med mer om integrasjonene.
+
+## Apper
+
+| App | Hva den gjør | Kilde |
+|---|---|---|
+| [aap](aap/README.md) | Svarer med perioder med arbeidsavklaringspenger | AAP |
+| [aareg](aareg/README.md) | Svarer med arbeidsforhold og opplysninger om arbeidsgivere | Aa-registeret, Enhetsregisteret |
+| [arbeidsgiver](arbeidsgiver/README.md) | Forteller arbeidsgiversiden når Spleis trenger opplysninger fra arbeidsgiveren | Rapiden |
+| [dagpenger](dagpenger/README.md) | Svarer med perioder med dagpenger | Team Dagpenger |
+| [dokumenter](dokumenter/README.md) | Henter søknader og inntektsmeldinger til visning i Speil | Flex, Team Helsearbeidsgiver |
+| [egenansatt](egenansatt/README.md) | Svarer på om personen er skjermet | NOM |
+| [gosys](gosys/README.md) | Svarer på om personen har åpne oppgaver i Gosys | Oppgave |
+| [inntekt](inntekt/README.md) | Svarer med inntekter fra a-ordningen | Inntektskomponenten |
+| [institusjonsopphold](institusjonsopphold/README.md) | Svarer med institusjonsopphold | INST2 |
+| [medlemskap](medlemskap/README.md) | Svarer med vurdering av medlemskap i folketrygden | LovMe |
+| [medlemskap-mock](medlemskap-mock/README.md) | Gir faste medlemskapssvar i dev | – |
+| [oppgave-endret](oppgave-endret/README.md) | Forteller når oppgaver i Gosys er endret | Oppgave |
+| [personinfo](personinfo/README.md) | Svarer med personopplysninger og varsler om dødsfall, adressebeskyttelse og nye identer | PDL |
+| [representasjon](representasjon/README.md) | Svarer på om noen har fullmakt for personen | Representasjon |
+| [skjermet-endret](skjermet-endret/README.md) | Forteller når skjermingen av en person endres | NOM |
+| [sputnik](sputnik/README.md) | Svarer med foreldrepenger, pleiepenger, omsorgspenger og opplæringspenger | Abakus |
+| [stoppknapp](stoppknapp/README.md) | Forteller når en veileder stanser automatisk behandling | iSYFO |
+| [sykepengeperioder](sykepengeperioder/README.md) | Svarer med sykepenger utbetalt i Infotrygd | Infotrygd |
+| [sykepengeperioder-api](sykepengeperioder-api/README.md) | HTTP-API for sykepenger utbetalt i Infotrygd | Infotrygd |
+| [sykepengeperioder-mock](sykepengeperioder-mock/README.md) | Gir faste svar om Infotrygd-historikk i dev | – |
+| [tilbakedatert](tilbakedatert/README.md) | Forteller når en tilbakedatert sykmelding er godkjent | Team Sykmelding |
+
+Modulene [felles](felles) og [infotrygd](infotrygd/README.md) er biblioteker som appene deler.
 
 ## Legge til en ny gradle-modul
 

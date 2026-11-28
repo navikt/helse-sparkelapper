@@ -1,6 +1,17 @@
-# Personinfo
+# sparkel-personinfo
 
-Appen snakker med PDL for å hente ut personinfo. Den er blant annet interessert i dødsinfo, historiske identer og å hente ut personinfo for visning i saksbehandlingsflaten.
+Henter personopplysninger fra PDL og forteller resten av sykepengeløsningen om viktige endringer på personen.
+
+## Hva appen gjør
+
+- Svarer på behov om personinfo (`HentPersoninfoV2`), identer (`HentIdenter`) og vergemål og fremtidsfullmakter (`Vergemål`). Spesialist bruker blant annet personinfo til visning i Speil.
+- Lytter på personhendelser fra PDL (Leesah) og publiserer hendelser på rapiden når en person dør (`dødsmelding`), får endret adressebeskyttelse (`adressebeskyttelse_endret`) eller får nytt fødselsnummer (`ident_opphørt`).
+
+## Integrasjoner
+
+- **Mottar** behov fra rapiden og personhendelser fra topicen `pdl.leesah-v1`.
+- **Henter** personopplysninger og identer fra PDL gjennom Speed.
+- **Sender** løsninger og hendelser på rapiden. Spleis og Spesialist lytter på dem.
 
 ## Feil ved deserialisering av Personhendelse fra Leesah
 
