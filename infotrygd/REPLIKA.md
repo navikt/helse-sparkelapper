@@ -1,6 +1,8 @@
 # Infotrygd-replikaen
 
-Modulen `infotrygd` leser sykepengedata fra replikaen av Infotrygd i Oracle. Her står det vi vet om tabellene og kolonnene vi bruker, og hvor vi vet det fra. Skjemaet heter `INFOTRYGD_SPQ` i Q1. Tabellene skal være like i prod, men det har vi ikke sjekket.
+Modulen `infotrygd` leser sykepengedata fra replikaen av Infotrygd i Oracle. Her står det vi vet om tabellene og kolonnene vi bruker, og hvor vi vet det fra. Skjemaet heter `INFOTRYGD_SPQ` i Q1.
+
+Replikaen i Q1 har ekte personer fra prod. `IS_PERIODE_10` har rundt 4,2 millioner personer med sykepenger. Alle har fødselsnumre med gyldige kontrollsifre, og ingen har syntetiske numre. Siste utbetaling går til desember 2026, så kopien er ny, men vi vet ikke når den ble tatt eller om den oppdateres. Behandle replikaen som persondata fra prod, og hent bare ut antall. (R)
 
 > **Forbehold:** Dokumentasjonen er satt sammen av Team SAS med hjelp av en kodeagent, ut fra kildene under. Team Infotrygd har ikke kvalitetssikret den, og den kan ha feil. Rett den når du finner noe som ikke stemmer, og oppgi kilden.
 
@@ -10,7 +12,15 @@ Kilder:
 - **S**: Koden i Sparkel (`PeriodeDAO`, `UtbetalingDAO`, `Fnr`, `Datotolker`).
 - **T**: Svar fra Team Infotrygd.
 - **R**: Spørringer mot replikaen i november 2026.
-- **C**: Feltdefinisjonen for IS-basen i Confluence, vedlegget *IS-basen definisjonen.xlsx* på siden [IS-basen: felt definisjon (samt endringer)](https://confluence.adeo.no/spaces/TITR/pages/292389177/IS-basen+felt+definisjon+samt+endringer) fra 2018, og kopiboken for `IS10` i en kompileringsliste fra 2014 (`K278U456`). Feltnavnene står der med bindestrek, for eksempel `IS10-TIDSYK-KODE`.
+- **C**: Dokumentasjon av Infotrygd i Confluence. Feltnavnene står der med bindestrek, for eksempel `IS10-TIDSYK-KODE`:
+  - feltdefinisjonen for IS-basen, vedlegget *IS-basen definisjonen.xlsx* på siden [IS-basen: felt definisjon (samt endringer)](https://confluence.adeo.no/spaces/TITR/pages/292389177/IS-basen+felt+definisjon+samt+endringer) fra 2018, og kopiboken for `IS10` i en kompileringsliste fra 2014 (`K278U456`)
+  - *Brukerhåndbok Infotrygd. 16 Sykepenger* fra 1997, sist endret i 2012, vedlegg på siden [Håndbøker](https://confluence.adeo.no/spaces/TITR/pages/334806254/H%C3%A5ndb%C3%B8ker)
+  - [Kodeverk IS-basen](https://confluence.adeo.no/spaces/INFOTRYGD/pages/223054625/Kodeverk+IS-basen)
+  - [Infotrygd – Vedtaksfeed](https://confluence.adeo.no/spaces/INFOTRYGD/pages/287457293/Infotrygd+-+Vedtaksfeed) og testdokumentet på [Distribusjonsskriv TREX-2170](https://confluence.adeo.no/spaces/TITR/pages/459907413/Distribusjonsskriv+TREX-2170)
+  - en side om [kompetanseoverføring for sykepenger i Infotrygd](https://confluence.adeo.no/pages/viewpage.action?pageId=358564526)
+  - regelverkssiden for [§ 8-12 Antall sykepengedager](https://confluence.adeo.no/spaces/PH/pages/282145294/%C2%A7+8-12+Antall+sykepengedager) i PO Helse
+- **V**: Koden i `vedtaksfeed`, som sender vedtak fra Spleis til Infotrygd.
+- **P**: Et utvalg fra replikaen sammenlignet med utbetalte dager fra Spleis i databasen til spøkelse i prod, november 2026.
 
 Kolonner som ikke er forklart, er ikke dokumentert ennå.
 
@@ -30,11 +40,11 @@ Kolonner som ikke er forklart, er ikke dokumentert ennå.
 | `IS10_ARBUFOER` | Første dag i sykmeldingsperioden. Brukes som skjæringstidspunkt for alle utbetalingene i perioden. Manglet ikke for noen utbetalte rader i november 2026 | I, R |
 | `IS10_ARBUFOER_TOM` | Siste dag i sykmeldingsperioden | I |
 | `IS10_UFOEREGRAD` | Sykmeldingsgraden i prosent | I |
-| `IS10_MAX` | Maksdatoen, «hvor lenge rettigheter varer til». Regnes ut fra `IS10_UTBET_FOM`, `IS10_ANT_STOENADSDAGER`, `IS10_TIDSYK` og ferie, se [Maksdato](#maksdato) | I, C, R |
+| `IS10_MAX` | Maksdatoen, «hvor lenge rettigheter varer til». Sperrer for utbetaling etter datoen. Regnes ut fra `IS10_UTBET_FOM`, `IS10_ANT_STOENADSDAGER`, `IS10_TIDSYK` og ferie, se [Maksdato](#maksdato) | I, C, R |
 | `IS10_UTBET_FOM`, `IS10_UTBET_TOM` | Første og siste dag med utbetaling i sykmeldingsperioden | R |
 | `IS10_ANT_STOENADSDAGER` | Antall sykepengedager personen har rett til: 248, 250 eller 260 (folketrygdloven § 8-12), eller 60 for personer mellom 67 og 70 år, se [Antall sykepengedager](#antall-sykepengedager-is10_ant_stoenadsdager). Feltet het `IS10-ANT-STOENADSUKER` fram til 1998 | C, R |
 | `IS10_TIDSYK` | Antall sykepengedager brukt før sykmeldingsperioden, «antall dager som fortsatt skal telles med ifm. rettigheter for sykepenger». Se [Brukte dager](#brukte-dager-is10_tidsyk) | C, R |
-| `IS10_TIDSYK_KODE` | Hvem som har regnet ut `IS10_TIDSYK`: `M` (`IS10-TIDSYK-MASKINELT`) når Infotrygd har regnet det ut, og `T` (`IS10-TIDSYK-TRYGDEKONTOR`) når kontoret har satt det for hånd. Med `T` avviker `IS10_TIDSYK` oftere fra den løpende summen | C, R |
+| `IS10_TIDSYK_KODE` | Hvem som har regnet ut `IS10_TIDSYK`: `M` (`IS10-TIDSYK-MASKINELT`) når Infotrygd har regnet det ut, og `T` (`IS10-TIDSYK-TRYGDEKONTOR`) når kontoret har satt det for hånd. Når kontoret har satt tallet, regner Infotrygd det ikke ut på nytt for tilfellet | C, R |
 | `IS10_ARBPER` | Om sykmeldingen er innenfor arbeidsgiverperioden eller etter. `J` når arbeidsgiveren betaler de første 16 dagene. Ellers `N`. `N` gir ikke 260 dager: de fleste arbeidstakere med `N` har 248 | I, C, S, R |
 | `IS10_FERIE_FOM`, `IS10_FERIE_TOM` | Første ferieperiode | I |
 | `IS10_FERIE_FOM2`, `IS10_FERIE_TOM2` | Andre ferieperiode | I |
@@ -50,12 +60,13 @@ Kolonner som ikke er forklart, er ikke dokumentert ennå.
 | `IS10_STOPPDATO` | Avslutningsdato. Brukes til å forkorte en periode som er registrert tidligere | I |
 | `IS10_LEGENAVN` | Sykmelderen | I |
 | `IS10_BEHDATO` | Datoen sykmelderen behandlet personen | I |
-| `IS10_SKADEART` | Kode for yrkesskade | I |
+| `IS10_SKADEART` | Kode for yrkesskade. `Y` eller `S` er yrkesskade | I, C |
+| `IS10_Y_GODKJ` | Ser ut til å være vedtaket om yrkesskade. `J` betyr godkjent. Med `Y` og `J` er `IS10_TIDSYK` 0 når Infotrygd har regnet det ut | C, R |
 | `IS10_SKDATO` | Datoen skaden skjedde | I |
 | `IS10_SKM_MOTT` | Datoen skademeldingen ble mottatt | I |
 | `IS10_STOENADS_TYPE` | To mellomrom betyr sykepenger. Sparkel leser bare disse | S |
-| `IS10_ARENA_F226` | `J` når melding F226 om oppfølging av sykepenger er sendt til Arena | C |
-| `IS10_FRISK` | Status for utbetalingen i saken: tom (løpende), `A` (avvist), `B` (barn), `D` (dødssyk), `E` (egenmelding), `F` (friskmeldt), `H` (historikk), `P` (passiv) eller `T` (tilbakekjørt). Sparkel hopper over rader med `H`. En rad med `H` kan ha samme `IS10_ARBUFOER_SEQ` som en annen rad, eller stå alene med `IS10_UTBET_FOM` og `IS10_UTBET_TOM` uten rader i `IS_UTBETALING_15`. Dagene i en slik periode teller likevel som brukt i `IS10_TIDSYK` | C, S, R |
+| `IS10_ARENA_F226` | `J` når melding F226 er sendt til Arena. Framlegg 226 er «13 uker til max», altså varsel om at det er 13 uker igjen til maksdatoen | C |
+| `IS10_FRISK` | Status for utbetalingen i saken: tom (løpende), `A` (avvist), `B` (barn), `D` (dødssyk), `E` (egenmelding), `F` (friskmeldt), `H` (historikk), `P` (passiv) eller `T` (tilbakekjørt). `H` legges inn av nytt kontor etter flytting, eller når utbetalinger ved et annet kontor registreres som historikk. Sparkel hopper over rader med `H`. En rad med `H` kan ha samme `IS10_ARBUFOER_SEQ` som en annen rad, eller stå alene med `IS10_UTBET_FOM` og `IS10_UTBET_TOM` uten rader i `IS_UTBETALING_15`. Dagene i en slik periode teller likevel som brukt i `IS10_TIDSYK` | C, S, R |
 
 ## `IS_UTBETALING_15`
 
@@ -123,6 +134,12 @@ Regel 3 passer med §§ 8-12 og 8-49: Arbeidsledige med dagpenger får sykepenge
 Det hjelper ikke å la kvoten følge med fra forrige periode når periodene ligger tett. Da treffer regelen sjeldnere (99,3 %).
 
 De fleste periodene som ikke treffer, er arbeidstakere med 260 dager, eller selvstendige og kombinasjonskategorier (`02`, `03`, `13`) med 248 dager selv om første utbetaling var på første sykedag.
+
+Regelverkssiden for § 8-12 gir en mulig forklaring på disse periodene (C). Vi har ikke testet den:
+
+- Det er statusen på sykmeldingstidspunktet som avgjør antall dager. Kombinasjoner av arbeidstaker, selvstendig og frilanser gir 248 dager.
+- Arbeidstakere kan også få 260 dager når Nav betaler de første 16 dagene etter §§ 8-20, 8-21 eller 8-22, for eksempel ved risiko for særlig stort sykefravær. Det ser ikke regelen vår.
+- Selvstendige og frilansere får 260 dager bare når de har forsikring fra første dag (§§ 8-36 og 8-39). De første 16 dagene telles da ikke med, så de kan få mer enn 260 dager. Uten forsikring får de 248, selv om trygden betaler fra første dag.
 
 ### Eksempel: Regn ut kvoten for én person
 
@@ -221,6 +238,8 @@ Personer mellom 67 og 70 år har kvote 60. Når 70-årsdagen kommer før dagen r
 
 Regelen gjelder både når `IS10_TIDSYK_KODE` er `M` og `T`.
 
+Ifølge brukerhåndboken regner Infotrygd ut maksdatoen maskinelt fra laveste «Spfom» og `Tidl.syk` (`IS10_TIDSYK`). Ferie skyver maksdatoen så snart den er registrert, også planlagt ferie. Maksdatoen regnes ut på nytt når noe endres i skjermbildet SP VT. Hvis grunnlaget rettes med en patch, blir maksdatoen ikke rettet før noen endrer SP VT. (C)
+
 ### Hvor godt regelen treffer
 
 | | Sykmeldingsperioder fra 2015 og senere | Andel |
@@ -250,25 +269,75 @@ I replikaen er feltene likevel utfylt for sykepenger, og da bare med `00`. Ingen
 
 ### Brukte dager (`IS10_TIDSYK`)
 
-`IS10_TIDSYK` er en løpende sum over personens sykmeldingsperioder:
+`IS10_TIDSYK` er antall dager med sykepenger personen har brukt før sykmeldingsperioden, «antall dager som fortsatt skal telles med ifm. rettigheter for sykepenger». I skjermbildene heter feltet `Tidl.syk`. (C)
+
+#### Slik regner Infotrygd ut tallet
+
+Brukerhåndboken beskriver den maskinelle beregningen slik (C):
+
+- Infotrygd teller dagene med sykepenger de siste tre årene.
+- Alle tidligere tilfeller må være friskmeldt. Ellers regner ikke Infotrygd ut tallet.
+- Tellingen starter på nytt når personen har vært frisk i minst 26 uker (130 sykepengedager). Avslag og attføring regnes som ikke frisk.
+- Utbetalte sykepenger, lønn under sykdom for statsansatte og utbetalinger registrert som historikk (`H`) telles med.
+- Tilfeller med godkjent yrkesskade får alltid 0.
+- Når et tilfelle kopieres til en ny `Arbufør`, blir `Tidl.syk` lik det gamle tallet pluss dagene som ble utbetalt i det gamle tilfellet.
+- Kontoret kan overstyre tallet (`T`). Da regner Infotrygd ikke ut tallet maskinelt mer for tilfellet.
+
+Forbrukte dager lagres ikke. De regnes ut fra `IS10_UTBET_FOM`–`IS10_UTBET_TOM` minus `IS10_FERIEDAGER_PERIODE` og `IS10_SANKSJONSDAGER`. Feil antall feriedager gir feil `IS10_TIDSYK` og feil maksdato. (C)
+
+Med godkjent yrkesskade (`IS10_SKADEART` `Y` og `IS10_Y_GODKJ` `J`) og `M` var `IS10_TIDSYK` 0 i 100 av 109 perioder som kom mindre enn 26 uker etter forrige periode (92 %). Med `T` var tallet som regel over 0. (R)
+
+#### Regn ut tallet fra utbetalingene
+
+Denne beregningen gir samme tall som Infotrygd i de fleste periodene (P):
+
+> antall ukedager med utbetaling de siste tre årene før `IS10_UTBET_FOM`, regnet fra siste opphold på minst 182 dager. Er det minst 182 dager siden siste utbetaling, er tallet 0
+
+- Utbetalingene i Infotrygd er radene av type 0, 1, 5 og 6 i `IS_UTBETALING_15` som ikke er `KORR`, og `IS10_UTBET_FOM`–`IS10_UTBET_TOM` for perioder med `H`.
+- Utbetalingene i Spleis er dagene av typen `NavDag` som ikke er annullert.
+- Perioder med godkjent yrkesskade telles ikke med, og en periode med godkjent yrkesskade får 0.
+
+Vi testet beregningen på 1 195 tilfeldige personer med en periode i Infotrygd fra 2024 eller senere, og sammenlignet med `IS10_TIDSYK` i siste periode:
+
+| | Personer | Lik `IS10_TIDSYK` | Innenfor ±2 | Dagene fra Spleis mangler i Infotrygd | Annet |
+|---|---|---|---|---|---|
+| Uten dager i Spleis | 826 | 794 (96,1 %) | 796 (96,4 %) | – | 30 |
+| Med dager i Spleis | 369 | 317 (85,9 %) | 322 (87,3 %) | 33 (8,9 %) | 14 |
+| Til sammen | 1 195 | 1 111 (93,0 %) | 1 118 (93,6 %) | 33 (2,8 %) | 44 |
+
+De 44 i «annet» fordeler seg slik (P):
+
+| Mulig forklaring | Personer |
+|---|---|
+| Treårsperioden starter før spøkelse har data fra Spleis. Infotrygd har flere dager enn vi finner, trolig dager fra Spleis vi ikke ser. Ikke sjekket | 12 |
+| Infotrygd har `IS10_TIDSYK` = 0 selv om personen har dager i Infotrygd mindre enn 26 uker før. 3 av dem har `T`, altså satt til 0 av kontoret. For dem med `M` kan årsaken være at et tidligere tilfelle ikke er friskmeldt | 9 |
+| Infotrygd har færre dager enn vi finner, uten dager i Spleis. Ukjent årsak | 8 |
+| Infotrygd har tatt med dager fra Spleis som senere er annullert eller revurdert bort. 2 av dem har nøyaktig samme antall dager | 6 |
+| Vi regner 0 fordi det er minst 182 dager uten utbetaling, mens Infotrygd har mange dager. Trolig var personen ikke frisk i perioden selv om det ikke ble utbetalt noe, for eksempel i arbeidsgiverperioden eller ved avslag. Beregningen vår ser bare på dager med utbetaling | 4 |
+| Infotrygd har bare en del av dagene fra Spleis | 2 |
+| Infotrygd har flere dager enn vi finner. Ukjent årsak | 3 |
+
+#### Dagene fra Spleis
+
+Vedtak fra Spleis kommer ikke automatisk inn i `IS10_TIDSYK`:
+
+1. `vedtaksfeed` sender hvert vedtak, revurdering og annullering til Infotrygd. Meldingen har `forbrukteStoenadsdager`, som er antall ukedager med utbetaling i oppdraget. Når maksdatoen er nådd, legges det til 5 000. (V)
+2. Infotrygd lagrer hendelsene i DB2-tabellen `T_FRA_VL_HENDELSE`, i kolonnen `SP_FORBR_STOENADSDAGER`. Saksbehandleren ser dem som en gul «VL SP»-linje i skjermbildene. (C)
+3. Saksbehandleren må selv taste dagene inn i `Tidl.syk`. Da får perioden `T`. (C, R)
+
+`T_FRA_VL_HENDELSE` finnes ikke i replikaen. Ingen tabeller har kolonner med `FORBR` i navnet, og vi har ikke funnet koder for de nye vedtaksløsningene i kodefeltene. Vedtak fra Spleis finnes heller ikke som egne rader i `IS_PERIODE_10`, `IS_UTBETALING_15` eller `T_VEDTAK`. Dagene fra Spleis er altså bare med i replikaen når de er tastet inn i `IS10_TIDSYK`. (R)
+
+Fra 2020 tar `IS10_TIDSYK` med dager som ikke finnes som perioder eller utbetalinger i replikaen. Andelen perioder med `IS10_TIDSYK` over 0 uten noen periode i Infotrygd de 26 ukene før var rundt 0,1 % i 2016–2019, 5,6 % i 2021, 11 % i 2024 og 18 % i 2026. Nesten alle disse periodene har `T`: 7 134 av 7 190 perioder fra 2020 i et utvalg på rundt 5 % av personene (99 %). Andelen perioder med `T` økte fra 2,2 % i 2016–2019 til 15,9 % fra 2020. (R)
+
+Når saksbehandleren har tastet inn tallet (`T`), er dagene fra Spleis nesten alltid med: Bare 1 av 254 personer med `T` og dager i Spleis manglet dem. Med `M` manglet 32 av 115 dagene (28 %). 81 personer med `M` hadde likevel dagene fra Spleis med. Trolig er tilfellet kopiert fra et tidligere tilfelle der dagene var tastet inn. Når Spleis senere revurderer eller annullerer, blir tallet i Infotrygd ikke alltid rettet. Vi fant 6 personer der Infotrygd har dager som senere er fjernet i Spleis. (P)
+
+#### Løpende sum
+
+En enklere regel bruker bare feltene på periodene:
 
 > `IS10_TIDSYK` = forrige periodes `IS10_TIDSYK` + ukedagene i forrige periodes `IS10_UTBET_FOM`–`IS10_UTBET_TOM` − forrige periodes `IS10_FERIEDAGER_PERIODE`
 
-- Summen begynner på 0 igjen når det har gått minst 26 uker (182 dager) uten utbetaling, altså ved ny rett.
-- Perioder med `H` i `IS10_FRISK` regnes med, også når de ikke har rader i `IS_UTBETALING_15`.
-- Treårsregelen er ikke testet.
-
-Fra 2020 tar `IS10_TIDSYK` også med brukte dager som ikke finnes som perioder eller utbetalinger i replikaen. Vi talte perioder med `IS10_TIDSYK` over 0 uten noen periode i Infotrygd de 26 ukene før. I 2016–2019 gjaldt det rundt 0,1 % av periodene. Andelen økte til 5,6 % i 2021, 11 % i 2024 og 18 % i 2026. Tidspunktet og omfanget passer med at dette er dager med sykepenger fra Spleis. Vi har ikke koblet det direkte til vedtak i Spleis. Vedtak fra Spleis finnes ikke som egne rader i `IS_PERIODE_10`, `IS_UTBETALING_15` eller `T_VEDTAK`. (R)
-
-Dagene ser ut til å bli lagt inn for hånd. Nesten alle disse periodene har `IS10_TIDSYK_KODE` = `T`, som betyr at kontoret har satt `IS10_TIDSYK` manuelt (C). I et utvalg på rundt 5 % av personene gjaldt det 7 134 av 7 190 perioder fra 2020 (99 %). Andelen perioder med `T` økte fra 2,2 % i 2016–2019 til 15,9 % fra 2020. En del av periodene er sist endret av brukeren `AUTO`, men `IS10_BRUKERID` viser hvem som sist endret perioden, ikke hvem som satte `IS10_TIDSYK`. (R)
-
-Regelen treffer 2 111 av 2 329 perioder med `IS10_TIDSYK_KODE` = `M` som starter i 2016–2019 og kommer mindre enn 26 uker etter forrige periode (90,6 %). Feriefeltene gir ingen flere treff enn `IS10_FERIEDAGER_PERIODE` alene. (R)
-
-Vi har sett enkeltsaker der summen ikke stemmer. Da stemmer heller ikke maksdatoen med det utbetalingene skulle tilsi (R):
-
-- Enkeltdager med utbetaling kommer aldri med i summen.
-- Summen begynner på 0 igjen uten 26 ukers opphold.
-- Med `IS10_TIDSYK_KODE` = `T` kan tallet være helt annerledes enn summen, for eksempel 7 der summen var 32.
+Den treffer 2 111 av 2 329 perioder med `M` som starter i 2016–2019 og kommer mindre enn 26 uker etter forrige periode (90,6 %). I et bredere utvalg av perioder med `M` fra 2016–2019 traff den bare rundt 63 %, og nesten alle bommene hadde `IS10_TIDSYK` = 0. Beregningen fra utbetalingene over er mer presis. (R)
 
 ### Eksempel: Regn ut maksdatoen for én person
 
