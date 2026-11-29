@@ -10,6 +10,7 @@ Kilder:
 - **S**: Koden i Sparkel (`PeriodeDAO`, `UtbetalingDAO`, `Fnr`, `Datotolker`).
 - **T**: Svar fra Team Infotrygd.
 - **R**: Spørringer mot replikaen i november 2026.
+- **C**: Feltdefinisjonen for IS-basen i Confluence, vedlegget *IS-basen definisjonen.xlsx* på siden [IS-basen: felt definisjon (samt endringer)](https://confluence.adeo.no/spaces/TITR/pages/292389177/IS-basen+felt+definisjon+samt+endringer) fra 2018, og kopiboken for `IS10` i en kompileringsliste fra 2014 (`K278U456`). Feltnavnene står der med bindestrek, for eksempel `IS10-TIDSYK-KODE`.
 
 Kolonner som ikke er forklart, er ikke dokumentert ennå.
 
@@ -29,16 +30,18 @@ Kolonner som ikke er forklart, er ikke dokumentert ennå.
 | `IS10_ARBUFOER` | Første dag i sykmeldingsperioden. Brukes som skjæringstidspunkt for alle utbetalingene i perioden. Manglet ikke for noen utbetalte rader i november 2026 | I, R |
 | `IS10_ARBUFOER_TOM` | Siste dag i sykmeldingsperioden | I |
 | `IS10_UFOEREGRAD` | Sykmeldingsgraden i prosent | I |
-| `IS10_MAX` | Maksdatoen. Regnes ut fra `IS10_UTBET_FOM`, `IS10_ANT_STOENADSDAGER`, `IS10_TIDSYK` og ferie, se [Maksdato](#maksdato) | I, R |
+| `IS10_MAX` | Maksdatoen, «hvor lenge rettigheter varer til». Regnes ut fra `IS10_UTBET_FOM`, `IS10_ANT_STOENADSDAGER`, `IS10_TIDSYK` og ferie, se [Maksdato](#maksdato) | I, C, R |
 | `IS10_UTBET_FOM`, `IS10_UTBET_TOM` | Første og siste dag med utbetaling i sykmeldingsperioden | R |
-| `IS10_ANT_STOENADSDAGER` | Antall sykepengedager personen har rett til: 248, 250 eller 260 (folketrygdloven § 8-12), eller 60 for personer mellom 67 og 70 år | R |
-| `IS10_TIDSYK` | Antall sykepengedager brukt før sykmeldingsperioden, se [Brukte dager](#brukte-dager-is10_tidsyk) | R |
-| `IS10_TIDSYK_KODE` | `M` eller `T`. Med `T` avviker `IS10_TIDSYK` oftere fra den løpende summen. Betydningen er ikke dokumentert | R |
-| `IS10_ARBPER` | `J` når arbeidsgiveren betaler de første 16 dagene (arbeidsgiverperioden). Ellers `N`. Betydningen av `N` er ikke dokumentert, og `N` gir ikke 260 dager: de fleste arbeidstakere med `N` har 248 | I, S, R |
+| `IS10_ANT_STOENADSDAGER` | Antall sykepengedager personen har rett til: 248, 250 eller 260 (folketrygdloven § 8-12), eller 60 for personer mellom 67 og 70 år, se [Antall sykepengedager](#antall-sykepengedager-is10_ant_stoenadsdager). Feltet het `IS10-ANT-STOENADSUKER` fram til 1998 | C, R |
+| `IS10_TIDSYK` | Antall sykepengedager brukt før sykmeldingsperioden, «antall dager som fortsatt skal telles med ifm. rettigheter for sykepenger». Se [Brukte dager](#brukte-dager-is10_tidsyk) | C, R |
+| `IS10_TIDSYK_KODE` | Hvem som har regnet ut `IS10_TIDSYK`: `M` (`IS10-TIDSYK-MASKINELT`) når Infotrygd har regnet det ut, og `T` (`IS10-TIDSYK-TRYGDEKONTOR`) når kontoret har satt det for hånd. Med `T` avviker `IS10_TIDSYK` oftere fra den løpende summen | C, R |
+| `IS10_ARBPER` | Om sykmeldingen er innenfor arbeidsgiverperioden eller etter. `J` når arbeidsgiveren betaler de første 16 dagene. Ellers `N`. `N` gir ikke 260 dager: de fleste arbeidstakere med `N` har 248 | I, C, S, R |
 | `IS10_FERIE_FOM`, `IS10_FERIE_TOM` | Første ferieperiode | I |
 | `IS10_FERIE_FOM2`, `IS10_FERIE_TOM2` | Andre ferieperiode | I |
-| `IS10_FERIEDAGER_PERIODE` | Antall feriedager innenfor utbetalingsperioden (`IS10_UTBET_FOM`–`IS10_UTBET_TOM`). Ferie skyver maksdatoen og teller ikke som brukte dager | R |
-| `IS10_STANS` | Kode for stansårsak | I |
+| `IS10_FERIEDAGER_PERIODE` | Antall feriedager hittil, altså innenfor utbetalingsperioden (`IS10_UTBET_FOM`–`IS10_UTBET_TOM`). Ferie skyver maksdatoen og teller ikke som brukte dager | C, R |
+| `IS10_FERIEDAGER_PLANLAGT` | Antall dager med planlagt ferie fram i tid | C |
+| `IS10_AARSAK_FORSKYV` | Årsak til forskyvning. Definert for foreldrepenger, men utfylt også for sykepenger, se [Årsak til forskyvning](#årsak-til-forskyvning-is10_aarsak_forskyv) | C, R |
+| `IS10_STANS` | Kode for stansårsak. En av kodene er `MAX` (`IS10-MAX-UTBET`), trolig at maksdatoen er nådd | I, C |
 | `IS10_UNNTAK_AKTIVITET` | Kode for unntak fra aktivitetsplikten | I |
 | `IS10_ARBKAT`, `IS10_ARBKAT_99` | Kode for arbeidskategori | I |
 | `IS10_SANKSJON_FOM`, `IS10_SANKSJON_TOM` | Periode med planlagt sanksjon, altså stopp i utbetalingen | I |
@@ -51,7 +54,8 @@ Kolonner som ikke er forklart, er ikke dokumentert ennå.
 | `IS10_SKDATO` | Datoen skaden skjedde | I |
 | `IS10_SKM_MOTT` | Datoen skademeldingen ble mottatt | I |
 | `IS10_STOENADS_TYPE` | To mellomrom betyr sykepenger. Sparkel leser bare disse | S |
-| `IS10_FRISK` | Sparkel hopper over rader med `H`. Betydningen er ikke dokumentert. En rad med `H` kan ha samme `IS10_ARBUFOER_SEQ` som en annen rad, eller stå alene med `IS10_UTBET_FOM` og `IS10_UTBET_TOM` uten rader i `IS_UTBETALING_15`. Dagene i en slik periode teller likevel som brukt i `IS10_TIDSYK` | S, R |
+| `IS10_ARENA_F226` | `J` når melding F226 om oppfølging av sykepenger er sendt til Arena | C |
+| `IS10_FRISK` | Status for utbetalingen i saken: tom (løpende), `A` (avvist), `B` (barn), `D` (dødssyk), `E` (egenmelding), `F` (friskmeldt), `H` (historikk), `P` (passiv) eller `T` (tilbakekjørt). Sparkel hopper over rader med `H`. En rad med `H` kan ha samme `IS10_ARBUFOER_SEQ` som en annen rad, eller stå alene med `IS10_UTBET_FOM` og `IS10_UTBET_TOM` uten rader i `IS_UTBETALING_15`. Dagene i en slik periode teller likevel som brukt i `IS10_TIDSYK` | C, S, R |
 
 ## `IS_UTBETALING_15`
 
@@ -240,7 +244,9 @@ Vi vet ikke hva som skyver maksdatoen i periodene som ikke treffer. Vi har sjekk
 
 ### Årsak til forskyvning (`IS10_AARSAK_FORSKYV`)
 
-`IS10_AARSAK_FORSKYV`, `IS10_AARSAK_FORSKYV2` og `IS15_AARSAK_FORSKYV` er enten tomme eller `00`. Betydningen er ikke dokumentert, og ingen kode i navikt på GitHub leser feltene. `IS10_AARSAK_FORSKYV` er utfylt for rundt 9,5 % av periodene. Over 97 % av periodene med feltet utfylt treffer regelen, så feltet er ikke et merke for at maksdatoen er endret for hånd. (R)
+Ifølge feltdefinisjonen er `IS10_AARSAK_FORSKYV` årsaken til forskyvning av foreldrepenger: «ferie er en årsak – det er flere». Feltet kom i 2006. `IS10_AARSAK_FORSKYV2` og `IS15_AARSAK_FORSKYV` kom i 2015 og gjelder bare foreldrepenger. Kodene er ikke forklart. (C)
+
+I replikaen er feltene likevel utfylt for sykepenger, og da bare med `00`. Ingen kode i navikt på GitHub leser feltene. `IS10_AARSAK_FORSKYV` er utfylt for rundt 9,5 % av periodene. Over 97 % av periodene med feltet utfylt treffer regelen, så feltet er ikke et merke for at maksdatoen er endret for hånd. (R)
 
 ### Brukte dager (`IS10_TIDSYK`)
 
@@ -252,7 +258,9 @@ Vi vet ikke hva som skyver maksdatoen i periodene som ikke treffer. Vi har sjekk
 - Perioder med `H` i `IS10_FRISK` regnes med, også når de ikke har rader i `IS_UTBETALING_15`.
 - Treårsregelen er ikke testet.
 
-Fra 2020 tar `IS10_TIDSYK` også med brukte dager som ikke finnes som perioder eller utbetalinger i replikaen. Vi talte perioder med `IS10_TIDSYK` over 0 uten noen periode i Infotrygd de 26 ukene før. I 2016–2019 gjaldt det rundt 0,1 % av periodene. Andelen økte til 5,6 % i 2021, 11 % i 2024 og 18 % i 2026. Tidspunktet og omfanget passer med at dette er dager med sykepenger fra Spleis. Vi har ikke koblet det direkte til vedtak i Spleis, og vi vet ikke om dagene telles med automatisk eller legges inn for hånd. Vedtak fra Spleis finnes ikke som egne rader i `IS_PERIODE_10`, `IS_UTBETALING_15` eller `T_VEDTAK`. (R)
+Fra 2020 tar `IS10_TIDSYK` også med brukte dager som ikke finnes som perioder eller utbetalinger i replikaen. Vi talte perioder med `IS10_TIDSYK` over 0 uten noen periode i Infotrygd de 26 ukene før. I 2016–2019 gjaldt det rundt 0,1 % av periodene. Andelen økte til 5,6 % i 2021, 11 % i 2024 og 18 % i 2026. Tidspunktet og omfanget passer med at dette er dager med sykepenger fra Spleis. Vi har ikke koblet det direkte til vedtak i Spleis. Vedtak fra Spleis finnes ikke som egne rader i `IS_PERIODE_10`, `IS_UTBETALING_15` eller `T_VEDTAK`. (R)
+
+Dagene ser ut til å bli lagt inn for hånd. Nesten alle disse periodene har `IS10_TIDSYK_KODE` = `T`, som betyr at kontoret har satt `IS10_TIDSYK` manuelt (C). I et utvalg på rundt 5 % av personene gjaldt det 7 134 av 7 190 perioder fra 2020 (99 %). Andelen perioder med `T` økte fra 2,2 % i 2016–2019 til 15,9 % fra 2020. En del av periodene er sist endret av brukeren `AUTO`, men `IS10_BRUKERID` viser hvem som sist endret perioden, ikke hvem som satte `IS10_TIDSYK`. (R)
 
 Regelen treffer 2 111 av 2 329 perioder med `IS10_TIDSYK_KODE` = `M` som starter i 2016–2019 og kommer mindre enn 26 uker etter forrige periode (90,6 %). Feriefeltene gir ingen flere treff enn `IS10_FERIEDAGER_PERIODE` alene. (R)
 
@@ -417,7 +425,7 @@ ORDER BY IS10_ARBUFOER DESC, IS10_UTBET_FOM DESC
 
 Sparkel leser ikke `IS10_TIDSYK`, `IS10_ANT_STOENADSDAGER` eller `IS10_FERIEDAGER_PERIODE`, og hopper over perioder med `H` i `IS10_FRISK`. Den som teller brukte dager ut fra periodene fra Sparkel, får derfor ikke med dagene i perioder med `H`, og kan få en senere maksdato enn Infotrygd. Dagene fra Spleis som Infotrygd har talt med i `IS10_TIDSYK`, finnes heller ikke i periodene fra Sparkel.
 
-Perioder med `H` er ikke dager fra Spleis. Antallet med utbetalingsdatoer var stabilt på rundt 3 000 i året i utvalget fram til 2018, og har falt siden 2019. (R)
+`H` betyr historikk (C). Perioder med `H` er ikke dager fra Spleis. Antallet med utbetalingsdatoer var stabilt på rundt 3 000 i året i utvalget fram til 2018, og har falt siden 2019. (R)
 
 ## Andre tabeller
 
