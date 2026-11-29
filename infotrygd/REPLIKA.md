@@ -29,10 +29,15 @@ Kolonner som ikke er forklart, er ikke dokumentert ennå.
 | `IS10_ARBUFOER` | Første dag i sykmeldingsperioden. Brukes som skjæringstidspunkt for alle utbetalingene i perioden. Manglet ikke for noen utbetalte rader i november 2026 | I, R |
 | `IS10_ARBUFOER_TOM` | Siste dag i sykmeldingsperioden | I |
 | `IS10_UFOEREGRAD` | Sykmeldingsgraden i prosent | I |
-| `IS10_MAX` | Maksdatoen | I |
-| `IS10_ARBPER` | `J` når arbeidsgiveren betaler de første 16 dagene (arbeidsgiverperioden) | I, S |
+| `IS10_MAX` | Maksdatoen. Regnes ut fra `IS10_UTBET_FOM`, `IS10_ANT_STOENADSDAGER`, `IS10_TIDSYK` og ferie, se [Maksdato](#maksdato) | I, R |
+| `IS10_UTBET_FOM`, `IS10_UTBET_TOM` | Første og siste dag med utbetaling i sykmeldingsperioden | R |
+| `IS10_ANT_STOENADSDAGER` | Antall sykepengedager personen har rett til: 248, 250 eller 260 (folketrygdloven § 8-12), eller 60 for personer mellom 67 og 70 år | R |
+| `IS10_TIDSYK` | Antall sykepengedager brukt før sykmeldingsperioden, se [Brukte dager](#brukte-dager-is10_tidsyk) | R |
+| `IS10_TIDSYK_KODE` | `M` eller `T`. Med `T` avviker `IS10_TIDSYK` oftere fra den løpende summen. Betydningen er ikke dokumentert | R |
+| `IS10_ARBPER` | `J` når arbeidsgiveren betaler de første 16 dagene (arbeidsgiverperioden). Ellers `N`. Betydningen av `N` er ikke dokumentert, og `N` gir ikke 260 dager: de fleste arbeidstakere med `N` har 248 | I, S, R |
 | `IS10_FERIE_FOM`, `IS10_FERIE_TOM` | Første ferieperiode | I |
 | `IS10_FERIE_FOM2`, `IS10_FERIE_TOM2` | Andre ferieperiode | I |
+| `IS10_FERIEDAGER_PERIODE` | Antall feriedager innenfor utbetalingsperioden (`IS10_UTBET_FOM`–`IS10_UTBET_TOM`). Ferie skyver maksdatoen og teller ikke som brukte dager | R |
 | `IS10_STANS` | Kode for stansårsak | I |
 | `IS10_UNNTAK_AKTIVITET` | Kode for unntak fra aktivitetsplikten | I |
 | `IS10_ARBKAT`, `IS10_ARBKAT_99` | Kode for arbeidskategori | I |
@@ -46,7 +51,7 @@ Kolonner som ikke er forklart, er ikke dokumentert ennå.
 | `IS10_SKDATO` | Datoen skaden skjedde | I |
 | `IS10_SKM_MOTT` | Datoen skademeldingen ble mottatt | I |
 | `IS10_STOENADS_TYPE` | To mellomrom betyr sykepenger. Sparkel leser bare disse | S |
-| `IS10_FRISK` | Sparkel hopper over rader med `H`. Betydningen er ikke dokumentert | S |
+| `IS10_FRISK` | Sparkel hopper over rader med `H`. Betydningen er ikke dokumentert. En rad med `H` kan ha samme `IS10_ARBUFOER_SEQ` som en annen rad, eller stå alene med `IS10_UTBET_FOM` og `IS10_UTBET_TOM` uten rader i `IS_UTBETALING_15`. Dagene i en slik periode teller likevel som brukt i `IS10_TIDSYK` | S, R |
 
 ## `IS_UTBETALING_15`
 
@@ -95,6 +100,324 @@ Replikaen har ikke beløpet som ble utbetalt. Det regnes ut per rad av type 0, 1
 Feriedager er ikke utbetalt. Infotrygd deler vanligvis utbetalingen rundt ferien, men en utbetalingsrad kan også ha en ferierad inni seg. Da er feriedagene trukket fra. (T, R)
 
 Ferieradene har ikke organisasjonsnummer, så ferien gjelder alle utbetalingene i sykmeldingsperioden, uansett arbeidsgiver. I Q1 var det rundt 60 000 ferierader fra 2024, og rundt 270 av dem lå inni en utbetalingsrad. (R)
+
+## Antall sykepengedager (`IS10_ANT_STOENADSDAGER`)
+
+Kvoten (`IS10_ANT_STOENADSDAGER`) er antall dager med sykepenger personen har rett til, og den brukes i regelen for maksdato. Regelen under er funnet ved å sammenligne feltene i Q1. Den er ikke bekreftet av Team Infotrygd. (R)
+
+Folketrygdloven § 8-12 gir 248 dager til arbeidstakere, selvstendig næringsdrivende og frilansere, 250 dager til andre medlemmer og 260 dager når trygden betaler de første 16 kalenderdagene. Medlemmer mellom 67 og 70 år får 60 dager (§ 8-51).
+
+Feltet har nesten alltid verdien 60, 248, 250 eller 260. Denne regelen gir samme verdi som feltet for 152 221 av 152 995 perioder fra 2015 og senere (99,5 %) (R):
+
+1. Personen har fylt 67 år ved `IS10_ARBUFOER` → 60. Dette stemte for alle periodene vi så på, og ingen yngre personer hadde 60.
+2. Arbeidstaker (`IS10_ARBKAT` `01`, `04`, `09`, `12`, `15` eller `27`) → 248.
+3. Første utbetaling er samme dag som `IS10_ARBUFOER`, altså betaler trygden fra første dag → 260.
+4. Ellers → 250 for `06` (arbeidsledig), `07` (inaktiv), `22` og `23` (A-løyse), og 248 for de andre arbeidskategoriene.
+
+Regel 3 passer med §§ 8-12 og 8-49: Arbeidsledige med dagpenger får sykepenger fra første dag og har nesten alltid 260 dager. Inaktive får sykepenger fra dag 15 (§ 8-47), og har nesten alltid 250 dager. For arbeidstakere sier ikke `IS10_ARBUFOER` = `IS10_UTBET_FOM` at trygden har betalt fra første sykedag. Det skjer også når perioden fortsetter en tidligere periode. Derfor gjelder regel 2 før regel 3.
+
+Det hjelper ikke å la kvoten følge med fra forrige periode når periodene ligger tett. Da treffer regelen sjeldnere (99,3 %).
+
+De fleste periodene som ikke treffer, er arbeidstakere med 260 dager, eller selvstendige og kombinasjonskategorier (`02`, `03`, `13`) med 248 dager selv om første utbetaling var på første sykedag.
+
+### Eksempel: Regn ut kvoten for én person
+
+Spørringen regner ut kvoten etter regelen over og viser den ved siden av `IS10_ANT_STOENADSDAGER`, én rad per sykmeldingsperiode. `:fnr` er fødselsnummeret på vanlig form (`DDMMÅÅ` + personnummer). Spørringen gjør det om til formen i `F_NR`. Kolonnen `regel` viser hvilken av de fire reglene som ga kvoten. Fødselsdatoen utledes fra `F_NR`: dag og måned regnes modulo 40 for å håndtere D- og H-nummer, og personer med individnummer 500 eller høyere og år under 40 regnes som født etter 2000.
+
+```sql
+WITH param AS (
+    SELECT SUBSTR(:fnr, 5, 2) || SUBSTR(:fnr, 3, 2) || SUBSTR(:fnr, 1, 2) || SUBSTR(:fnr, 7, 5) AS f_nr
+    FROM dual
+),
+perioder AS (
+    SELECT
+        p.IS10_ARBUFOER,
+        p.IS10_UTBET_FOM,
+        p.IS10_UTBET_TOM,
+        p.IS10_ARBKAT,
+        p.IS10_ARBPER,
+        p.IS10_FRISK,
+        p.IS10_MAX,
+        p.IS10_ANT_STOENADSDAGER,
+        TO_DATE(TO_CHAR(p.IS10_ARBUFOER) DEFAULT NULL ON CONVERSION ERROR, 'YYYYMMDD') AS arbufoer_dato,
+        TO_DATE(
+            CASE
+                WHEN TO_NUMBER(SUBSTR(p.F_NR, 7, 3)) >= 500 AND TO_NUMBER(SUBSTR(p.F_NR, 1, 2)) < 40 THEN '20'
+                ELSE '19'
+            END
+            || SUBSTR(p.F_NR, 1, 2)
+            || LPAD(MOD(TO_NUMBER(SUBSTR(p.F_NR, 3, 2)), 40), 2, '0')
+            || LPAD(MOD(TO_NUMBER(SUBSTR(p.F_NR, 5, 2)), 40), 2, '0')
+            DEFAULT NULL ON CONVERSION ERROR,
+            'YYYYMMDD'
+        ) AS foedselsdato
+    FROM INFOTRYGD_SPQ.IS_PERIODE_10 p
+    JOIN param ON p.F_NR = param.f_nr
+    WHERE p.IS10_STOENADS_TYPE = '  '
+),
+beregnet AS (
+    SELECT
+        perioder.*,
+        CASE
+            WHEN ADD_MONTHS(foedselsdato, 67 * 12) <= arbufoer_dato THEN 60
+            WHEN IS10_ARBKAT IN ('01', '04', '09', '12', '15', '27') THEN 248
+            WHEN IS10_UTBET_FOM = IS10_ARBUFOER THEN 260
+            WHEN IS10_ARBKAT IN ('06', '07', '22', '23') THEN 250
+            ELSE 248
+        END AS beregnet_kvote,
+        CASE
+            WHEN ADD_MONTHS(foedselsdato, 67 * 12) <= arbufoer_dato THEN '1: fylt 67'
+            WHEN IS10_ARBKAT IN ('01', '04', '09', '12', '15', '27') THEN '2: arbeidstaker'
+            WHEN IS10_UTBET_FOM = IS10_ARBUFOER THEN '3: utbetaling fra første dag'
+            WHEN IS10_ARBKAT IN ('06', '07', '22', '23') THEN '4: 250-kategori'
+            ELSE '4: øvrige'
+        END AS regel
+    FROM perioder
+)
+SELECT
+    IS10_ARBUFOER,
+    IS10_UTBET_FOM,
+    IS10_UTBET_TOM,
+    IS10_ARBKAT,
+    IS10_ARBPER,
+    IS10_FRISK,
+    FLOOR(MONTHS_BETWEEN(arbufoer_dato, foedselsdato) / 12) AS alder_ved_arbufoer,
+    regel,
+    beregnet_kvote,
+    IS10_ANT_STOENADSDAGER AS lagret_kvote,
+    CASE WHEN beregnet_kvote = IS10_ANT_STOENADSDAGER THEN 'LIK' ELSE 'ULIK' END AS treff,
+    IS10_MAX
+FROM beregnet
+ORDER BY IS10_ARBUFOER DESC, IS10_UTBET_FOM DESC
+```
+
+## Maksdato
+
+Maksdatoen (`IS10_MAX`) kan i nesten alle sykmeldingsperioder regnes ut fra feltene på perioden. Regelen under er funnet ved å sammenligne feltene i Q1. Den er ikke bekreftet av Team Infotrygd, og vi vet ikke om Infotrygd regner ut maksdatoen på denne måten. (R)
+
+Ukedager er mandag–fredag, også helligdager.
+
+### Regelen
+
+`IS10_MAX` er ukedag nummer *n* regnet fra `IS10_UTBET_FOM`, der `IS10_UTBET_FOM` er dag 1:
+
+> *n* = `IS10_ANT_STOENADSDAGER` − `IS10_TIDSYK` + ferie
+
+Se [Antall sykepengedager](#antall-sykepengedager-is10_ant_stoenadsdager) for kvoten og [Brukte dager](#brukte-dager-is10_tidsyk) for `IS10_TIDSYK`.
+
+Ferie er summen av tre tall:
+
+- `IS10_FERIEDAGER_PERIODE`, som ser ut til å telle ferien innenfor `IS10_UTBET_FOM`–`IS10_UTBET_TOM`
+- ukedagene i feriefeltene (`IS10_FERIE_FOM`–`IS10_FERIE_TOM` og `IS10_FERIE_FOM2`–`IS10_FERIE_TOM2`) som ligger før `IS10_UTBET_FOM` eller etter `IS10_UTBET_TOM`, til og med maksdatoen. Det kan for eksempel være planlagt ferie etter siste utbetaling
+- ukedagene i tilbakeførte rader (type 7) i `IS_UTBETALING_15` med årsakskode i `IS15_AARSAK_FORSKYV`, som ligger etter `IS10_UTBET_TOM`, til og med maksdatoen. Dette gjelder svært få perioder
+
+Ukedager i feriefeltene innenfor utbetalingsperioden skal ikke telles. En dag som både er utbetalt og ligger i et feriefelt, regnes som utbetalt. Når ferieradene (type 9) og `IS10_FERIEDAGER_PERIODE` er uenige, er det oftest `IS10_FERIEDAGER_PERIODE` som stemmer.
+
+Personer mellom 67 og 70 år har kvote 60. Når 70-årsdagen kommer før dagen regelen gir, er `IS10_MAX` dagen før personen fyller 70, også når det er en lørdag eller søndag (folketrygdloven §§ 8-3 og 8-51). Det gjaldt 18 av de 19 periodene med kvote 60 som ikke traff regelen.
+
+Regelen gjelder både når `IS10_TIDSYK_KODE` er `M` og `T`.
+
+### Hvor godt regelen treffer
+
+| | Sykmeldingsperioder fra 2015 og senere | Andel |
+|---|---|---|
+| Treffer `IS10_MAX` nøyaktig | 92 223 av 92 517 | 99,68 % |
+| Treffer ikke | 294 | 0,32 % |
+| – med `IS10_AARSAK_FORSKYV` utfylt | 246 | 84 % av dem som ikke treffer |
+| – uten `IS10_AARSAK_FORSKYV` | 48 | 16 % av dem som ikke treffer |
+
+Uten ferie treffer regelen 88,1 %. (R)
+
+Regelen bommer i rundt 2,7 % av periodene med `IS10_AARSAK_FORSKYV` utfylt, og i rundt 0,06 % av periodene uten. Avvikene er spredt fra rundt −20 til +20 ukedager, og ofte hele uker. (R)
+
+Vi vet ikke hva som skyver maksdatoen i periodene som ikke treffer. Vi har sjekket disse kildene uten å finne det (R):
+
+- Ferierader (type 9) i stedet for `IS10_FERIEDAGER_PERIODE`
+- Rader uten grad og rader med årsakskode innenfor utbetalingsperioden
+- Ukedager i utbetalingsperioden uten utbetalingsrad. Periodene med årsakskode som ikke treffer, har ingen slike hull
+- `IS10_FERIEDAGER_PLANLAGT`, oppholds- og sanksjonsrader og reduksjoner i `IS_DIVERSE_11`. Bare noen få perioder har dem
+- Rundt 35 andre kolonner i `IS_PERIODE_10`. Ingen verdi gjør at regelen bommer i mer enn rundt 4 % av periodene med verdien. Vi har altså ikke funnet noe felt som viser at maksdatoen er endret for hånd
+
+### Årsak til forskyvning (`IS10_AARSAK_FORSKYV`)
+
+`IS10_AARSAK_FORSKYV`, `IS10_AARSAK_FORSKYV2` og `IS15_AARSAK_FORSKYV` er enten tomme eller `00`. Betydningen er ikke dokumentert, og ingen kode i navikt på GitHub leser feltene. `IS10_AARSAK_FORSKYV` er utfylt for rundt 9,5 % av periodene. Over 97 % av periodene med feltet utfylt treffer regelen, så feltet er ikke et merke for at maksdatoen er endret for hånd. (R)
+
+### Brukte dager (`IS10_TIDSYK`)
+
+`IS10_TIDSYK` er en løpende sum over personens sykmeldingsperioder:
+
+> `IS10_TIDSYK` = forrige periodes `IS10_TIDSYK` + ukedagene i forrige periodes `IS10_UTBET_FOM`–`IS10_UTBET_TOM` − forrige periodes `IS10_FERIEDAGER_PERIODE`
+
+- Summen begynner på 0 igjen når det har gått minst 26 uker (182 dager) uten utbetaling, altså ved ny rett.
+- Perioder med `H` i `IS10_FRISK` regnes med, også når de ikke har rader i `IS_UTBETALING_15`.
+- Treårsregelen er ikke testet.
+
+Fra 2020 tar `IS10_TIDSYK` også med brukte dager som ikke finnes som perioder eller utbetalinger i replikaen. Vi talte perioder med `IS10_TIDSYK` over 0 uten noen periode i Infotrygd de 26 ukene før. I 2016–2019 gjaldt det rundt 0,1 % av periodene. Andelen økte til 5,6 % i 2021, 11 % i 2024 og 18 % i 2026. Tidspunktet og omfanget passer med at dette er dager med sykepenger fra Spleis. Vi har ikke koblet det direkte til vedtak i Spleis, og vi vet ikke om dagene telles med automatisk eller legges inn for hånd. Vedtak fra Spleis finnes ikke som egne rader i `IS_PERIODE_10`, `IS_UTBETALING_15` eller `T_VEDTAK`. (R)
+
+Regelen treffer 2 111 av 2 329 perioder med `IS10_TIDSYK_KODE` = `M` som starter i 2016–2019 og kommer mindre enn 26 uker etter forrige periode (90,6 %). Feriefeltene gir ingen flere treff enn `IS10_FERIEDAGER_PERIODE` alene. (R)
+
+Vi har sett enkeltsaker der summen ikke stemmer. Da stemmer heller ikke maksdatoen med det utbetalingene skulle tilsi (R):
+
+- Enkeltdager med utbetaling kommer aldri med i summen.
+- Summen begynner på 0 igjen uten 26 ukers opphold.
+- Med `IS10_TIDSYK_KODE` = `T` kan tallet være helt annerledes enn summen, for eksempel 7 der summen var 32.
+
+### Eksempel: Regn ut maksdatoen for én person
+
+Spørringen regner ut maksdatoen etter [regelen](#regelen) og viser den ved siden av `IS10_MAX`, én rad per sykmeldingsperiode. Den bruker de lagrede verdiene i `IS10_ANT_STOENADSDAGER` og `IS10_TIDSYK`. `:fnr` er fødselsnummeret på vanlig form (`DDMMÅÅ` + personnummer), som i [eksempelet for kvoten](#eksempel-regn-ut-kvoten-for-én-person).
+
+Ferie og tilbakeførte rader etter `IS10_UTBET_TOM` skal bare telles til og med maksdatoen. Derfor teller spørringen ukedagene fra `IS10_UTBET_FOM` én og én og hopper over disse dagene. Ferie før `IS10_UTBET_FOM` legges til *n*. `ferie_etter` er antall dager spørringen hoppet over. `avvik_ukedager` er antall ukedager fra beregnet maksdato til `IS10_MAX`.
+
+```sql
+WITH param AS (
+    SELECT SUBSTR(:fnr, 5, 2) || SUBSTR(:fnr, 3, 2) || SUBSTR(:fnr, 1, 2) || SUBSTR(:fnr, 7, 5) AS f_nr
+    FROM dual
+),
+perioder AS (
+    SELECT
+        p.ROWID AS rid,
+        p.F_NR,
+        p.IS10_ARBUFOER_SEQ,
+        p.IS10_ARBUFOER,
+        p.IS10_UTBET_FOM,
+        p.IS10_UTBET_TOM,
+        p.IS10_FRISK,
+        p.IS10_AARSAK_FORSKYV,
+        p.IS10_MAX,
+        p.IS10_ANT_STOENADSDAGER AS kvote,
+        NVL(p.IS10_TIDSYK, 0) AS tidsyk,
+        NVL(p.IS10_FERIEDAGER_PERIODE, 0) AS feriedager_periode,
+        TO_DATE(TO_CHAR(p.IS10_UTBET_FOM) DEFAULT NULL ON CONVERSION ERROR, 'YYYYMMDD') AS utbet_fom,
+        TO_DATE(TO_CHAR(p.IS10_UTBET_TOM) DEFAULT NULL ON CONVERSION ERROR, 'YYYYMMDD') AS utbet_tom,
+        TO_DATE(TO_CHAR(p.IS10_FERIE_FOM) DEFAULT NULL ON CONVERSION ERROR, 'YYYYMMDD') AS ferie_fom,
+        TO_DATE(TO_CHAR(p.IS10_FERIE_TOM) DEFAULT NULL ON CONVERSION ERROR, 'YYYYMMDD') AS ferie_tom,
+        TO_DATE(TO_CHAR(p.IS10_FERIE_FOM2) DEFAULT NULL ON CONVERSION ERROR, 'YYYYMMDD') AS ferie_fom2,
+        TO_DATE(TO_CHAR(p.IS10_FERIE_TOM2) DEFAULT NULL ON CONVERSION ERROR, 'YYYYMMDD') AS ferie_tom2,
+        TO_DATE(TO_CHAR(p.IS10_MAX) DEFAULT NULL ON CONVERSION ERROR, 'YYYYMMDD') AS lagret_max,
+        TO_DATE(
+            CASE
+                WHEN TO_NUMBER(SUBSTR(p.F_NR, 7, 3)) >= 500 AND TO_NUMBER(SUBSTR(p.F_NR, 1, 2)) < 40 THEN '20'
+                ELSE '19'
+            END
+            || SUBSTR(p.F_NR, 1, 2)
+            || LPAD(MOD(TO_NUMBER(SUBSTR(p.F_NR, 3, 2)), 40), 2, '0')
+            || LPAD(MOD(TO_NUMBER(SUBSTR(p.F_NR, 5, 2)), 40), 2, '0')
+            DEFAULT NULL ON CONVERSION ERROR,
+            'YYYYMMDD'
+        ) AS foedselsdato
+    FROM INFOTRYGD_SPQ.IS_PERIODE_10 p
+    JOIN param ON p.F_NR = param.f_nr
+    WHERE p.IS10_STOENADS_TYPE = '  '
+),
+forskyvning AS (
+    SELECT
+        u.F_NR,
+        u.IS10_ARBUFOER_SEQ,
+        TO_DATE(TO_CHAR(u.IS15_UTBETFOM) DEFAULT NULL ON CONVERSION ERROR, 'YYYYMMDD') AS fom,
+        TO_DATE(TO_CHAR(u.IS15_UTBETTOM) DEFAULT NULL ON CONVERSION ERROR, 'YYYYMMDD') AS tom
+    FROM INFOTRYGD_SPQ.IS_UTBETALING_15 u
+    JOIN param ON u.F_NR = param.f_nr
+    WHERE u.IS15_TYPE = '7'
+      AND TRIM(u.IS15_AARSAK_FORSKYV) IS NOT NULL
+),
+grunnlag AS (
+    SELECT
+        perioder.*,
+        -- Ukedager i [a, b] = W(b) − W(a − 1), der W(d) = 5 * FLOOR((d − mandag) / 7) + LEAST(MOD(d − mandag, 7) + 1, 5)
+        NVL(CASE WHEN ferie_fom < utbet_fom THEN
+              (5 * FLOOR((LEAST(ferie_tom, utbet_fom - 1) - DATE '1900-01-01') / 7) + LEAST(MOD(LEAST(ferie_tom, utbet_fom - 1) - DATE '1900-01-01', 7) + 1, 5))
+            - (5 * FLOOR((ferie_fom - 1 - DATE '1900-01-01') / 7) + LEAST(MOD(ferie_fom - 1 - DATE '1900-01-01', 7) + 1, 5))
+        END, 0)
+        + NVL(CASE WHEN ferie_fom2 < utbet_fom THEN
+              (5 * FLOOR((LEAST(ferie_tom2, utbet_fom - 1) - DATE '1900-01-01') / 7) + LEAST(MOD(LEAST(ferie_tom2, utbet_fom - 1) - DATE '1900-01-01', 7) + 1, 5))
+            - (5 * FLOOR((ferie_fom2 - 1 - DATE '1900-01-01') / 7) + LEAST(MOD(ferie_fom2 - 1 - DATE '1900-01-01', 7) + 1, 5))
+        END, 0) AS ferie_foer
+    FROM perioder
+    WHERE utbet_fom IS NOT NULL
+),
+grunnlag_med_n AS (
+    SELECT grunnlag.*, kvote - tidsyk + feriedager_periode + ferie_foer AS n
+    FROM grunnlag
+),
+dager AS (
+    SELECT LEVEL - 1 AS k FROM dual CONNECT BY LEVEL <= 1500
+),
+kalender AS (
+    SELECT
+        g.rid,
+        g.n,
+        g.utbet_fom + d.k AS dato,
+        CASE
+            WHEN g.utbet_fom + d.k > g.utbet_tom AND (
+                   g.utbet_fom + d.k BETWEEN g.ferie_fom AND g.ferie_tom
+                OR g.utbet_fom + d.k BETWEEN g.ferie_fom2 AND g.ferie_tom2
+                OR EXISTS (
+                    SELECT 1 FROM forskyvning f
+                    WHERE f.F_NR = g.F_NR
+                      AND f.IS10_ARBUFOER_SEQ = g.IS10_ARBUFOER_SEQ
+                      AND g.utbet_fom + d.k BETWEEN f.fom AND f.tom
+                )
+            ) THEN 1
+            ELSE 0
+        END AS hoppet
+    FROM grunnlag_med_n g
+    CROSS JOIN dager d
+    WHERE g.n > 0
+      AND MOD(g.utbet_fom + d.k - DATE '1900-01-01', 7) < 5
+),
+talt AS (
+    SELECT
+        rid,
+        n,
+        dato,
+        hoppet,
+        SUM(1 - hoppet) OVER (PARTITION BY rid ORDER BY dato) AS nr,
+        SUM(hoppet) OVER (PARTITION BY rid ORDER BY dato) AS hoppet_hittil
+    FROM kalender
+),
+regel AS (
+    SELECT rid, dato AS regel_max, hoppet_hittil AS ferie_etter
+    FROM talt
+    WHERE nr = n AND hoppet = 0
+),
+beregnet AS (
+    SELECT
+        g.*,
+        r.ferie_etter,
+        CASE
+            WHEN g.kvote = 60 AND ADD_MONTHS(g.foedselsdato, 70 * 12) - 1 < r.regel_max
+                THEN ADD_MONTHS(g.foedselsdato, 70 * 12) - 1
+            ELSE r.regel_max
+        END AS beregnet_dato
+    FROM grunnlag_med_n g
+    LEFT JOIN regel r ON r.rid = g.rid
+)
+SELECT
+    IS10_ARBUFOER,
+    IS10_UTBET_FOM,
+    IS10_UTBET_TOM,
+    IS10_FRISK,
+    IS10_AARSAK_FORSKYV,
+    kvote,
+    tidsyk,
+    feriedager_periode,
+    ferie_foer,
+    ferie_etter,
+    n,
+    TO_NUMBER(TO_CHAR(beregnet_dato, 'YYYYMMDD')) AS beregnet_max,
+    IS10_MAX,
+    CASE WHEN beregnet_dato = lagret_max THEN 'LIK' ELSE 'ULIK' END AS treff,
+    (5 * FLOOR((lagret_max - DATE '1900-01-01') / 7) + LEAST(MOD(lagret_max - DATE '1900-01-01', 7) + 1, 5))
+  - (5 * FLOOR((beregnet_dato - DATE '1900-01-01') / 7) + LEAST(MOD(beregnet_dato - DATE '1900-01-01', 7) + 1, 5)) AS avvik_ukedager
+FROM beregnet
+ORDER BY IS10_ARBUFOER DESC, IS10_UTBET_FOM DESC
+```
+
+### Det Sparkel ikke tar med
+
+Sparkel leser ikke `IS10_TIDSYK`, `IS10_ANT_STOENADSDAGER` eller `IS10_FERIEDAGER_PERIODE`, og hopper over perioder med `H` i `IS10_FRISK`. Den som teller brukte dager ut fra periodene fra Sparkel, får derfor ikke med dagene i perioder med `H`, og kan få en senere maksdato enn Infotrygd. Dagene fra Spleis som Infotrygd har talt med i `IS10_TIDSYK`, finnes heller ikke i periodene fra Sparkel.
+
+Perioder med `H` er ikke dager fra Spleis. Antallet med utbetalingsdatoer var stabilt på rundt 3 000 i året i utvalget fram til 2018, og har falt siden 2019. (R)
 
 ## Andre tabeller
 
