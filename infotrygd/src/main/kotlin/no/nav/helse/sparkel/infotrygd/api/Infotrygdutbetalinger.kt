@@ -24,6 +24,7 @@ class Infotrygdutbetalinger(
             .flatMap { fnr ->
                 val perioder = periodeDAO.perioder(fnr, fom, tom)
                 val maksdatoPerSekvensId = perioder.associate { it.seq to it.slutt }
+                val maksSykepengedagerPerSekvensId = perioder.associate { it.seq to it.maksSykepengedager }
                 val skjæringstidspunktPerSekvensId = perioder.associate { it.seq to it.sykemeldtFom }
                 val sekvensIdeer = perioder.map { it.seq }.toIntArray()
                 utbetalingDAO
@@ -39,6 +40,7 @@ class Infotrygdutbetalinger(
                             dagsats = utbetaling.dagsats.toBigDecimal(),
                             type = Periodetype.fraKode(utbetaling.periodeType),
                             maksdato = maksdatoPerSekvensId[utbetaling.sekvensId],
+                            maksSykepengedager = maksSykepengedagerPerSekvensId[utbetaling.sekvensId],
                             skjæringstidspunkt =
                                 checkNotNull(skjæringstidspunktPerSekvensId[utbetaling.sekvensId]) {
                                     "Sykmeldingsperioden med is10_arbufoer_seq ${utbetaling.sekvensId} mangler skjæringstidspunkt (is10_arbufoer)"

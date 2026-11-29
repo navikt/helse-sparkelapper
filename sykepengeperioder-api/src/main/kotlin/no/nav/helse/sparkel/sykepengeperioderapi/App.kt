@@ -98,6 +98,7 @@ private fun List<Infotrygdperiode>.toResponse() =
                     type = periode.type,
                     tags = periode.tags,
                     maksdato = periode.maksdato,
+                    maksSykepengedager = periode.maksSykepengedager,
                     skjæringstidspunkt = periode.skjæringstidspunkt,
                 )
             },
@@ -124,6 +125,7 @@ private data class UtbetaltPeriodeDto(
     val type: Periodetype,
     val tags: Set<String>,
     val maksdato: LocalDate?,
+    val maksSykepengedager: Int?,
     val skjæringstidspunkt: LocalDate,
 )
 

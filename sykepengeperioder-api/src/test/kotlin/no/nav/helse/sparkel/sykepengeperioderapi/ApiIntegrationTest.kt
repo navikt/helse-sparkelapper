@@ -104,6 +104,7 @@ class ApiIntegrationTest {
                     "type": "UTBETALING",
                     "tags": [],
                     "maksdato": null,
+                    "maksSykepengedager": null,
                     "skjæringstidspunkt": "2018-01-01"
                 }]
             }
@@ -144,6 +145,7 @@ class ApiIntegrationTest {
                         "type": "UTBETALING",
                         "tags": ["UsikkerGrad"],
                         "maksdato": null,
+                        "maksSykepengedager": null,
                         "skjæringstidspunkt": "2018-01-01"
                     },
                     {
@@ -156,6 +158,7 @@ class ApiIntegrationTest {
                         "type": "UTBETALING",
                         "tags": ["UsikkerGrad"],
                         "maksdato": null,
+                        "maksSykepengedager": null,
                         "skjæringstidspunkt": "2018-01-10"
                     }
                 ]
@@ -198,6 +201,7 @@ class ApiIntegrationTest {
                         "type": "UTBETALING",
                         "tags": [],
                         "maksdato": null,
+                        "maksSykepengedager": null,
                         "skjæringstidspunkt": "2018-01-01"
                     },
                     {
@@ -210,6 +214,7 @@ class ApiIntegrationTest {
                         "type": "UTBETALING",
                         "tags": [],
                         "maksdato": null,
+                        "maksSykepengedager": null,
                         "skjæringstidspunkt": "2018-06-01"
                     }
                 ]
@@ -282,6 +287,7 @@ class ApiIntegrationTest {
                     "type": "ETTERBETALING_FORHØYET_LØNN",
                     "tags": [],
                     "maksdato": "2018-12-14",
+                    "maksSykepengedager": null,
                     "skjæringstidspunkt": "2018-01-01"
                 }]
             }
@@ -316,6 +322,39 @@ class ApiIntegrationTest {
                     { "fom": "2018-01-01", "tom": "2018-01-31", "maksdato": "2018-12-14" },
                     { "fom": "2018-02-01", "tom": "2018-02-28", "maksdato": "2018-12-14" },
                     { "fom": "2018-06-01", "tom": "2018-06-30", "maksdato": "2019-05-03" }
+                ]
+            }
+            """,
+                response.bodyAsText(),
+                JSONCompareMode.LENIENT,
+            )
+        }
+
+    @Test
+    fun `utbetalingsperioder får maksSykepengedager fra sykmeldingsperioden de hører til`() =
+        withServer {
+            val fnr = randomFnr()
+            insertPeriode(fnr, seq = 1, fom = LocalDate.of(2018, 1, 1), tom = LocalDate.of(2018, 2, 28), maksSykepengedager = 260)
+            insertUtbetaling(fnr, seq = 1, fom = LocalDate.of(2018, 1, 1), tom = LocalDate.of(2018, 1, 31), grad = 100, orgnr = "123456789")
+            insertUtbetaling(fnr, seq = 1, fom = LocalDate.of(2018, 2, 1), tom = LocalDate.of(2018, 2, 28), grad = 100, orgnr = "123456789")
+            insertPeriode(fnr, seq = 2, fom = LocalDate.of(2018, 6, 1), tom = LocalDate.of(2018, 6, 30), maksSykepengedager = 0)
+            insertUtbetaling(fnr, seq = 2, fom = LocalDate.of(2018, 6, 1), tom = LocalDate.of(2018, 6, 30), grad = 100, orgnr = "123456789")
+
+            val response =
+                post("/") {
+                    header(HttpHeaders.Authorization, "Bearer ${token()}")
+                    contentType(ContentType.Application.Json)
+                    setBody("""{"personidentifikatorer":["$fnr"],"fom":"2018-01-01","tom":"2018-12-31"}""")
+                }
+
+            assertEquals(HttpStatusCode.OK, response.status)
+            JSONAssert.assertEquals(
+                """
+            {
+                "utbetaltePerioder": [
+                    { "fom": "2018-01-01", "tom": "2018-01-31", "maksSykepengedager": 260 },
+                    { "fom": "2018-02-01", "tom": "2018-02-28", "maksSykepengedager": 260 },
+                    { "fom": "2018-06-01", "tom": "2018-06-30", "maksSykepengedager": 0 }
                 ]
             }
             """,
@@ -408,6 +447,7 @@ class ApiIntegrationTest {
         fom: LocalDate?,
         tom: LocalDate,
         maksdato: LocalDate? = null,
+        maksSykepengedager: Int? = null,
     ) {
         val itFnr = Fnr(fnr).formatAsITFnr()
         sessionOf(dataSource).use { session ->
@@ -416,9 +456,9 @@ class ApiIntegrationTest {
                     """
                     INSERT INTO is_periode_10 (
                         is01_personkey, f_nr, tk_nr, is10_arbufoer_seq,
-                        is10_arbufoer, is10_arbufoer_tom, is10_max,
+                        is10_arbufoer, is10_arbufoer_tom, is10_max, is10_ant_stoenadsdager,
                         is10_arbkat, is10_sanksjonsdager, is10_stoenads_type
-                    ) VALUES (:seq, :fnr, '0300', :seq, :fom, :tom, NULLIF(:maksdato, 0), '01', 0, '  ')
+                    ) VALUES (:seq, :fnr, '0300', :seq, :fom, :tom, NULLIF(:maksdato, 0), NULLIF(:maksSykepengedager, -1), '01', 0, '  ')
                     """,
                     mapOf(
                         "seq" to seq,
@@ -426,6 +466,7 @@ class ApiIntegrationTest {
                         "fom" to (fom?.toInfotrygdInt() ?: 0),
                         "tom" to tom.toInfotrygdInt(),
                         "maksdato" to (maksdato?.toInfotrygdInt() ?: 0),
+                        "maksSykepengedager" to (maksSykepengedager ?: -1),
                     ),
                 ).asUpdate,
             )
@@ -490,6 +531,7 @@ class ApiIntegrationTest {
                             is10_arbufoer_tom     NUMBER,
                             is10_ufoeregrad       VARCHAR2(6),
                             is10_max              NUMBER,
+                            is10_ant_stoenadsdager NUMBER,
                             is10_arbper           VARCHAR2(2),
                             is10_ferie_fom        NUMBER,
                             is10_ferie_tom        NUMBER,

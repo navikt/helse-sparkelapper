@@ -29,6 +29,7 @@ class PeriodeDAO(
          , is10_arbufoer_tom       -- sykmeldttom
          , is10_ufoeregrad         -- grad
          , is10_max                -- slutt
+         , is10_ant_stoenadsdager  -- maksSykepengedager
          , is10_arbper             -- erarbeidsgiverperiode
          , is10_ferie_fom          -- ferie1 fom
          , is10_ferie_tom          -- ferie1 tom
@@ -79,6 +80,7 @@ class PeriodeDAO(
                         sykemeldtTom = rs.intOrNullToLocalDate("is10_arbufoer_tom"),
                         grad = rs.stringOrNull("is10_ufoeregrad")?.trim(),
                         slutt = rs.intOrNullToLocalDate("is10_max"),
+                        maksSykepengedager = rs.intOrNull("is10_ant_stoenadsdager"),
                         erArbeidsgiverPeriode = rs.stringOrNull("is10_arbper")?.trim().equals("j", ignoreCase = true),
                         ferie1Fom = rs.intOrNullToLocalDate("is10_ferie_fom"),
                         ferie1Tom = rs.intOrNullToLocalDate("is10_ferie_tom"),
@@ -111,6 +113,7 @@ class PeriodeDAO(
         val sykemeldtTom: LocalDate?,
         val grad: String?,
         val slutt: LocalDate?,
+        val maksSykepengedager: Int?,
         val erArbeidsgiverPeriode: Boolean,
         val ferie1Fom: LocalDate?,
         val ferie1Tom: LocalDate?,

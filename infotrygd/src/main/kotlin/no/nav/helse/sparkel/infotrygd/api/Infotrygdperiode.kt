@@ -12,6 +12,7 @@ open class Infotrygdperiode(
     val dagsats: BigDecimal,
     val type: Periodetype,
     val maksdato: LocalDate?,
+    val maksSykepengedager: Int?,
     val skjæringstidspunkt: LocalDate,
 ) {
     override fun equals(other: Any?) =

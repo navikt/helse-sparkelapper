@@ -35,6 +35,7 @@ internal class PeriodefilterTest {
             dagsats = BigDecimal.ZERO,
             type = Periodetype.UKJENT,
             maksdato = null,
+            maksSykepengedager = null,
             skjæringstidspunkt = fom,
         )
 
