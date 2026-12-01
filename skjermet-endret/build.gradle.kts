@@ -9,7 +9,9 @@ sykepengerDeployable {
 
 dependencies {
     implementation(project(":felles"))
+    implementation(libs.tbd.libs.kafka)
+    implementation(libs.sykepenger.libs.record.consumer)
 
     testImplementation(libs.rapids.and.rivers.test)
-    testImplementation(libs.mockk)
+    testImplementation(libs.sykepenger.libs.testing)
 }

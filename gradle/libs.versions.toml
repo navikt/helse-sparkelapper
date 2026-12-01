@@ -2,6 +2,7 @@
 sykepengerGradlePlugins = "20261201.2040"
 rapidsAndRivers = "2026111908531795074794"
 tbdLibs = "20261201.1510"
+sykepengerLibs = "20261201.1521"
 avro = "1.12.2"
 flyway = "13.13.0"
 h2 = "2.5.252"
@@ -35,10 +36,14 @@ rapids-and-rivers-impl = { module = "com.github.navikt.rapids-and-rivers:rapids-
 rapids-and-rivers-test = { module = "com.github.navikt.rapids-and-rivers:rapids-and-rivers-test", version.ref = "rapidsAndRivers" }
 
 tbd-libs-azure = { module = "com.github.navikt.tbd-libs:azure-token-client-default", version.ref = "tbdLibs" }
+tbd-libs-kafka = { module = "com.github.navikt.tbd-libs:kafka", version.ref = "tbdLibs" }
 tbd-libs-naisful-app = { module = "com.github.navikt.tbd-libs:naisful-app", version.ref = "tbdLibs" }
 tbd-libs-retry = { module = "com.github.navikt.tbd-libs:retry", version.ref = "tbdLibs" }
 tbd-libs-spedisjon-client = { module = "com.github.navikt.tbd-libs:spedisjon-client", version.ref = "tbdLibs" }
 tbd-libs-speed-client = { module = "com.github.navikt.tbd-libs:speed-client", version.ref = "tbdLibs" }
+
+sykepenger-libs-record-consumer = { module = "no.nav.sykepenger.libs:record-consumer", version.ref = "sykepengerLibs" }
+sykepenger-libs-testing = { module = "no.nav.sykepenger.libs:testing", version.ref = "sykepengerLibs" }
 
 ktor-client-apache = { module = "io.ktor:ktor-client-apache" }
 ktor-client-auth = { module = "io.ktor:ktor-client-auth-jvm" }
