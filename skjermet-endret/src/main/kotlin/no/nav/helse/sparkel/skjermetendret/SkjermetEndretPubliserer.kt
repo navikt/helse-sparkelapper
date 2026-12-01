@@ -2,20 +2,18 @@ package no.nav.helse.sparkel.skjermetendret
 
 import com.github.navikt.tbd_libs.rapids_and_rivers.JsonMessage
 import com.github.navikt.tbd_libs.rapids_and_rivers_api.RapidsConnection
-import org.slf4j.LoggerFactory
+import no.nav.sykepenger.libs.logging.loggInfo
 import java.time.LocalDateTime
 import java.util.UUID
 
 class SkjermetEndretPubliserer(
     private val rapidConnection: RapidsConnection,
 ) {
-    private val sikkerlogg = LoggerFactory.getLogger("tjenestekall")
-
     fun publiserSkjermetEndring(
         fnr: String,
         skjermet: Boolean,
     ) {
-        sikkerlogg.info("Publiserer endring på skjermet-status for fnr: $fnr")
+        loggInfo("Publiserer endring på skjermet-status", "fødselsnummer" to fnr)
 
         val packet: JsonMessage =
             JsonMessage.newMessage(

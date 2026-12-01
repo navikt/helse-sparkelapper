@@ -42,6 +42,7 @@ tbd-libs-retry = { module = "com.github.navikt.tbd-libs:retry", version.ref = "t
 tbd-libs-spedisjon-client = { module = "com.github.navikt.tbd-libs:spedisjon-client", version.ref = "tbdLibs" }
 tbd-libs-speed-client = { module = "com.github.navikt.tbd-libs:speed-client", version.ref = "tbdLibs" }
 
+sykepenger-libs-logging = { module = "no.nav.sykepenger.libs:logging", version.ref = "sykepengerLibs" }
 sykepenger-libs-record-consumer = { module = "no.nav.sykepenger.libs:record-consumer", version.ref = "sykepengerLibs" }
 sykepenger-libs-testing = { module = "no.nav.sykepenger.libs:testing", version.ref = "sykepengerLibs" }
 
