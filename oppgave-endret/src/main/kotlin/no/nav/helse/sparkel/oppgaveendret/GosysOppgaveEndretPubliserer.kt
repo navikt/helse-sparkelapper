@@ -11,7 +11,8 @@ import java.util.UUID
 internal class GosysOppgaveEndretPubliserer(
     private val rapidsConnection: RapidsConnection,
 ) {
-    fun publiser(fødselsnummer: String) {
+    fun publiser(identitetsnummer: Identitetsnummer) {
+        val fødselsnummer = identitetsnummer.value
         val id = UUID.randomUUID()
         val melding =
             JsonMessage.newMessage(
