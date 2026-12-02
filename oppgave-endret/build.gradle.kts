@@ -17,8 +17,9 @@ jib {
 
 dependencies {
     implementation(project(":felles"))
+    implementation(libs.tbd.libs.kafka)
     implementation(libs.sykepenger.libs.logging)
 
     testImplementation(libs.rapids.and.rivers.test)
-    testImplementation(libs.mockk)
+    testImplementation(libs.sykepenger.libs.testing)
 }
