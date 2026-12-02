@@ -75,6 +75,13 @@ class OppgaveEndretHåndtererTest {
     }
 
     @Test
+    fun `hopper over oppgaven når identen ikke er et gyldig identitetsnummer`() {
+        håndterer.håndter(lagRecord(lagOppgavehendelse(ident = "91234567890")))
+
+        assertEquals(0, testRapid.inspektør.size)
+    }
+
+    @Test
     fun `kaster når meldingen ikke er gyldig JSON`() {
         assertThrows<Exception> { håndterer.håndter(lagRecord("ikke json")) }
     }
