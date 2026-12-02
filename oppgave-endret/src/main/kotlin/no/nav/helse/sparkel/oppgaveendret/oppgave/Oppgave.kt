@@ -1,9 +1,8 @@
 package no.nav.helse.sparkel.oppgaveendret.oppgave
 
 import com.github.navikt.tbd_libs.rapids_and_rivers.isMissingOrNull
-import net.logstash.logback.argument.StructuredArguments.kv
 import no.nav.helse.sparkel.oppgaveendret.oppgave.Identtype.FOLKEREGISTERIDENT
-import org.slf4j.LoggerFactory
+import no.nav.sykepenger.libs.logging.navngittLogger
 import tools.jackson.databind.JsonNode
 
 enum class Identtype {
@@ -24,7 +23,7 @@ data class Oppgave(
 
     companion object {
         private const val relevantTema = "SYK"
-        private val logg = LoggerFactory.getLogger(Oppgave::class.java)
+        private val logg = navngittLogger(Oppgave::class.java.name)
 
         fun fromJson(jsonNode: JsonNode): Oppgave? {
             val oppgaveId = jsonNode.path("oppgave").path("oppgaveId").asLong()
@@ -32,7 +31,7 @@ data class Oppgave(
                 jsonNode.path("oppgave").path("bruker").let {
                     if (it.isMissingOrNull()) null else it
                 } ?: kotlin.run {
-                    logg.info("Mangler bruker for oppgave med {}", kv("oppgaveId", oppgaveId))
+                    logg.info("Mangler bruker for oppgave", "oppgaveId" to oppgaveId.toString())
                     return null
                 }
             return Oppgave(

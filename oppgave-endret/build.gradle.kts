@@ -17,6 +17,7 @@ jib {
 
 dependencies {
     implementation(project(":felles"))
+    implementation(libs.sykepenger.libs.logging)
 
     testImplementation(libs.rapids.and.rivers.test)
     testImplementation(libs.mockk)
