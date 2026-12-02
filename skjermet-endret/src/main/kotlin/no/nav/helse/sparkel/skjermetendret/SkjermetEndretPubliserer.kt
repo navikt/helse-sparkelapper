@@ -6,14 +6,14 @@ import no.nav.sykepenger.libs.logging.loggInfo
 import java.time.LocalDateTime
 import java.util.UUID
 
-class SkjermetEndretPubliserer(
+internal class SkjermetEndretPubliserer(
     private val rapidConnection: RapidsConnection,
 ) {
     fun publiserSkjermetEndring(
-        fnr: String,
+        identitetsnummer: Identitetsnummer,
         skjermet: Boolean,
     ) {
-        loggInfo("Publiserer endring på skjermet-status", "fødselsnummer" to fnr)
+        loggInfo("Publiserer endring på skjermet-status", "fødselsnummer" to identitetsnummer.verdi)
 
         val packet: JsonMessage =
             JsonMessage.newMessage(
@@ -21,10 +21,10 @@ class SkjermetEndretPubliserer(
                     "@event_name" to "endret_skjermetinfo",
                     "@id" to UUID.randomUUID(),
                     "@opprettet" to LocalDateTime.now(),
-                    "fødselsnummer" to fnr,
+                    "fødselsnummer" to identitetsnummer.verdi,
                     "skjermet" to skjermet,
                 ),
             )
-        rapidConnection.publish(fnr, packet.toJson())
+        rapidConnection.publish(identitetsnummer.verdi, packet.toJson())
     }
 }

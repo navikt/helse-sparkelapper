@@ -41,6 +41,13 @@ class SkjermetEndretHåndtererTest {
         assertEquals(false, testRapid.inspektør.message(0)["skjermet"].asBoolean())
     }
 
+    @Test
+    fun `hopper over meldingen når nøkkelen ikke er et identitetsnummer`() {
+        håndterer.håndter(lagRecord("1234", "true"))
+
+        assertEquals(0, testRapid.inspektør.size)
+    }
+
     private fun lagRecord(
         key: String,
         value: String,
