@@ -3,11 +3,13 @@ package no.nav.helse.sparkel.oppgaveendret
 import java.time.LocalTime
 
 /*
-Pga risiko for dobbeltutbetaling med Infotrygd sjekker vi bare endringer i Gosys-oppgaver etter at spleis har stått
-hele natten og oppfrisket historikk fra Infotrygd.
+Pga risiko for dobbeltutbetaling med Infotrygd sjekker vi endringer i Gosys-oppgaver bare én gang om kvelden, ikke
+i sanntid.
 
-Gosys-oppgaver kan lukkes som et resultat av utbetaling i Infotrygd, og per i dag klarer ikke spleis/spesialist å
-fange opp disse utbetalingene raskt nok. Når det er på plass kan dette vinduet fjernes.
+Gosys-oppgaver kan lukkes som et resultat av utbetaling i Infotrygd. Spleis får endringer fra Infotrygd omtrent i
+sanntid, men med noen minutters forsinkelse. Hvis vi sendte meldingen med en gang oppgaven ble lukket, kunne spesialist
+godkjenne automatisk før spleis visste om utbetalingen i Infotrygd. Ved å vente til kvelden har spleis fått med seg
+utbetalingene.
  */
 internal object Kveldsvindu {
     private val vindusåpning = LocalTime.of(21, 15)
