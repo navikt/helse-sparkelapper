@@ -19,13 +19,17 @@ class KveldskonsumentTest {
     private var åpent = false
     private val konsumenter = CopyOnWriteArrayList<FakeKonsument>()
     private var feilVedKjøring: Throwable? = null
+    private var feilVedOppretting: Throwable? = null
     private val rapid = StoppbarRapid()
     private val kveldskonsument =
         Kveldskonsument(
             erÅpent = { åpent },
-            lagKonsument = { FakeKonsument(feilVedKjøring).also(konsumenter::add) },
+            lagKonsument = {
+                feilVedOppretting?.let { throw it }
+                FakeKonsument(feilVedKjøring).also(konsumenter::add)
+            },
             sjekkHvert = Duration.ofMillis(10),
-        )
+        ).also(rapid::register)
 
     @AfterEach
     fun stoppKveldskonsumenten() {
@@ -66,7 +70,18 @@ class KveldskonsumentTest {
 
         kveldskonsument.onReady(rapid)
 
-        venterPå { rapid.stoppet }
+        venterPå { rapid.shutdownFullført }
+    }
+
+    @Test
+    fun `stopper rapiden når konsumenten ikke kan lages`() {
+        feilVedOppretting = IllegalStateException("kunne ikke lage konsumenten")
+        åpent = true
+
+        kveldskonsument.onReady(rapid)
+
+        venterPå { rapid.shutdownFullført }
+        assertEquals(0, konsumenter.size)
     }
 
     @Test
@@ -117,6 +132,9 @@ class KveldskonsumentTest {
         @Volatile
         var stoppet = false
 
+        @Volatile
+        var shutdownFullført = false
+
         override fun publish(messages: List<OutgoingMessage>): Pair<List<SentMessage>, List<FailedMessage>> = error("ikke i bruk")
 
         override fun publish(message: String) = error("ikke i bruk")
@@ -132,6 +150,8 @@ class KveldskonsumentTest {
 
         override fun stop() {
             stoppet = true
+            notifyShutdown()
+            shutdownFullført = true
         }
     }
 }
