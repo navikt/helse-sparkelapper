@@ -9,6 +9,8 @@ import org.intellij.lang.annotations.Language
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
+import org.junit.jupiter.params.ParameterizedTest
+import org.junit.jupiter.params.provider.ValueSource
 import java.time.Instant
 import java.util.Optional
 
@@ -74,9 +76,10 @@ class OppgaveEndretHåndtererTest {
         assertEquals(0, testRapid.inspektør.size)
     }
 
-    @Test
-    fun `hopper over oppgaven når identen ikke er et gyldig identitetsnummer`() {
-        håndterer.håndter(lagRecord(lagOppgavehendelse(ident = "91234567890")))
+    @ParameterizedTest
+    @ValueSource(strings = ["1234567890", "123456789012", "1234567890a", ""])
+    fun `hopper over oppgaven når identen ikke er et gyldig identitetsnummer`(ident: String) {
+        håndterer.håndter(lagRecord(lagOppgavehendelse(ident = ident)))
 
         assertEquals(0, testRapid.inspektør.size)
     }

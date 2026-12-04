@@ -12,7 +12,7 @@ internal class GosysOppgaveEndretPubliserer(
     private val rapidsConnection: RapidsConnection,
 ) {
     fun publiser(identitetsnummer: Identitetsnummer) {
-        val fødselsnummer = identitetsnummer.value
+        val fødselsnummer = identitetsnummer.verdi
         val id = UUID.randomUUID()
         val melding =
             JsonMessage.newMessage(

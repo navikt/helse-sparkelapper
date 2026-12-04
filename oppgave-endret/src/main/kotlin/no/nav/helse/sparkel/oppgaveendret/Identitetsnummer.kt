@@ -1,24 +1,15 @@
 package no.nav.helse.sparkel.oppgaveendret
 
-internal sealed interface Identitetsnummer {
-    val value: String
+@JvmInline
+internal value class Identitetsnummer private constructor(
+    val verdi: String,
+) {
+    override fun toString() = "Identitetsnummer(***)"
 
     companion object {
         fun fraString(identitetsnummer: String): Identitetsnummer {
-            val førsteSiffer = identitetsnummer.first().digitToInt()
-            return when (førsteSiffer) {
-                in 4..7 -> DNummer(identitetsnummer)
-                in 0..3 -> Fødselsnummer(identitetsnummer)
-                else -> error("Identitetsnummeret er ikke gyldig")
-            }
+            require(identitetsnummer.matches(Regex("\\d{11}"))) { "Identitetsnummer må bestå av nøyaktig 11 siffer" }
+            return Identitetsnummer(identitetsnummer)
         }
     }
 }
-
-internal data class Fødselsnummer(
-    override val value: String,
-) : Identitetsnummer
-
-internal data class DNummer(
-    override val value: String,
-) : Identitetsnummer
