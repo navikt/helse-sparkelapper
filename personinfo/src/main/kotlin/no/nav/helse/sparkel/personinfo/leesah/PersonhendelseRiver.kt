@@ -5,8 +5,8 @@ import com.github.navikt.tbd_libs.rapids_and_rivers.withMDC
 import com.github.navikt.tbd_libs.rapids_and_rivers_api.RapidsConnection
 import com.github.navikt.tbd_libs.result_object.Result
 import com.github.navikt.tbd_libs.retry.retryBlocking
+import com.github.navikt.tbd_libs.speed.HistoriskeIdenterResponse
 import com.github.navikt.tbd_libs.speed.IdentResponse
-import com.github.navikt.tbd_libs.speed.SpeedClient
 import net.logstash.logback.argument.StructuredArguments.keyValue
 import org.apache.avro.generic.GenericData
 import org.apache.avro.generic.GenericRecord
@@ -21,7 +21,8 @@ internal fun erDev() = "dev-gcp" == System.getenv("NAIS_CLUSTER_NAME")
 
 internal class PersonhendelseRiver(
     private val rapidsConnection: RapidsConnection,
-    private val speedClient: SpeedClient,
+    private val hentFødselsnummerOgAktørId: (ident: String, callId: String) -> Result<IdentResponse>,
+    private val hentHistoriskeFødselsnumre: (ident: String, callId: String) -> Result<HistoriskeIdenterResponse>,
     private val cacheTimeout: Duration,
 ) {
     private val sikkerlogg = LoggerFactory.getLogger("tjenestekall")
@@ -62,7 +63,7 @@ internal class PersonhendelseRiver(
         val identer =
             try {
                 retryBlocking {
-                    when (val svar = speedClient.hentFødselsnummerOgAktørId(ident, callId)) {
+                    when (val svar = hentFødselsnummerOgAktørId(ident, callId)) {
                         is Result.Error -> throw RuntimeException(svar.error, svar.cause)
                         is Result.Ok -> svar.value
                     }
@@ -107,7 +108,7 @@ internal class PersonhendelseRiver(
         val historiskeIdenter =
             try {
                 retryBlocking {
-                    when (val svar = speedClient.hentHistoriskeFødselsnumre(ident, callId)) {
+                    when (val svar = hentHistoriskeFødselsnumre(ident, callId)) {
                         is Result.Error -> throw RuntimeException(svar.error, svar.cause)
                         is Result.Ok -> svar.value
                     }
@@ -123,7 +124,7 @@ internal class PersonhendelseRiver(
         val aktivIdent =
             try {
                 retryBlocking {
-                    when (val svar = speedClient.hentFødselsnummerOgAktørId(ident, callId)) {
+                    when (val svar = hentFødselsnummerOgAktørId(ident, callId)) {
                         is Result.Error -> throw RuntimeException(svar.error, svar.cause)
                         is Result.Ok -> svar.value
                     }
@@ -179,7 +180,7 @@ internal class PersonhendelseRiver(
         val aktivIdent =
             try {
                 retryBlocking {
-                    when (val svar = speedClient.hentFødselsnummerOgAktørId(ident, callId)) {
+                    when (val svar = hentFødselsnummerOgAktørId(ident, callId)) {
                         is Result.Error -> throw RuntimeException(svar.error, svar.cause)
                         is Result.Ok -> svar.value
                     }

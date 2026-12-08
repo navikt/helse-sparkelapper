@@ -33,7 +33,8 @@ internal fun createApp(env: Map<String, String>): RapidsConnection {
         val personhendelseRiver =
             PersonhendelseRiver(
                 rapidsConnection = this,
-                speedClient = speedClient,
+                hentFødselsnummerOgAktørId = speedClient::hentFødselsnummerOgAktørId,
+                hentHistoriskeFødselsnumre = speedClient::hentHistoriskeFødselsnumre,
                 cacheTimeout = Duration.ofSeconds(5),
             )
         val personhendelseConsumer = PersonhendelseConsumer(this, kafkaConsumer, personhendelseRiver)

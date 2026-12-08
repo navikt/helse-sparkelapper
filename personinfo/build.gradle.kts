@@ -20,4 +20,5 @@ dependencies {
     testImplementation(libs.rapids.and.rivers.test)
     testImplementation(libs.jsonassert)
     testImplementation(libs.mockk)
+    testImplementation(libs.sykepenger.libs.testing)
 }
