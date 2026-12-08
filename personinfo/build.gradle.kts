@@ -10,6 +10,9 @@ sykepengerDeployable {
 dependencies {
     implementation(project(":felles"))
     implementation(libs.tbd.libs.azure)
+    implementation(libs.tbd.libs.kafka)
+    implementation(libs.sykepenger.libs.logging)
+    implementation(libs.sykepenger.libs.record.consumer)
     implementation(libs.tbd.libs.speed.client)
     implementation(libs.tbd.libs.retry)
     implementation(libs.avro)

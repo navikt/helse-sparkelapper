@@ -10,6 +10,7 @@ import com.github.navikt.tbd_libs.speed.IdentResponse
 import net.logstash.logback.argument.StructuredArguments.keyValue
 import org.apache.avro.generic.GenericData
 import org.apache.avro.generic.GenericRecord
+import org.apache.kafka.clients.consumer.ConsumerRecord
 import org.slf4j.LoggerFactory
 import java.time.Duration
 import java.time.LocalDate
@@ -19,7 +20,7 @@ import java.util.UUID
 
 internal fun erDev() = "dev-gcp" == System.getenv("NAIS_CLUSTER_NAME")
 
-internal class PersonhendelseRiver(
+internal class PersonhendelseHåndterer(
     private val rapidsConnection: RapidsConnection,
     private val hentFødselsnummerOgAktørId: (ident: String, callId: String) -> Result<IdentResponse>,
     private val hentHistoriskeFødselsnumre: (ident: String, callId: String) -> Result<HistoriskeIdenterResponse>,
@@ -29,15 +30,16 @@ internal class PersonhendelseRiver(
     private var forrigeIdent: String? = null
     private var forrigeOppdatering = LocalDateTime.MIN
 
-    fun onPackage(record: GenericRecord) {
-        val opplysningstype = record.get("opplysningstype").toString()
+    fun håndter(record: ConsumerRecord<ByteArray, GenericRecord>) {
+        val personhendelse = record.value()
+        val opplysningstype = personhendelse.get("opplysningstype").toString()
         val callId = UUID.randomUUID().toString()
         withMDC("callId" to callId) {
             when (opplysningstype) {
-                "ADRESSEBESKYTTELSE_V1" -> håndterAdressebeskyttelse(record, callId)
-                "DOEDSFALL_V1" -> håndterDødsmelding(record, callId)
-                "FOLKEREGISTERIDENTIFIKATOR_V1" -> håndterFolkeregisteridentifikator(record, callId)
-                else -> sikkerlogg.info("uhåndtert melding {}\n$record", keyValue("opplysningstype", opplysningstype))
+                "ADRESSEBESKYTTELSE_V1" -> håndterAdressebeskyttelse(personhendelse, callId)
+                "DOEDSFALL_V1" -> håndterDødsmelding(personhendelse, callId)
+                "FOLKEREGISTERIDENTIFIKATOR_V1" -> håndterFolkeregisteridentifikator(personhendelse, callId)
+                else -> sikkerlogg.info("uhåndtert melding {}\n$personhendelse", keyValue("opplysningstype", opplysningstype))
             }
         }
     }
