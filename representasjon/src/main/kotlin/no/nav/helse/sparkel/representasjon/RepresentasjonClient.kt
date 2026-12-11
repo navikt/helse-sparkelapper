@@ -36,25 +36,36 @@ class RepresentasjonClient(
     private val httpClient: HttpClient,
     private val scope: String,
 ) {
-    suspend fun hentFullmakt(fnr: String): Result<JsonNode> {
-        val callId = UUID.randomUUID()
-        return retry("fullmakt", legalExceptions = retryableExceptions) {
-            val response =
-                httpClient
-                    .preparePost("$baseUrl/api/internbruker/fullmakt/fullmaktsgiver") {
-                        expectSuccess = true
-                        contentType(ContentType.Application.Json)
-                        accept(ContentType.Application.Json)
-                        val bearerToken = tokenClient.bearerToken(scope).getOrThrow()
-                        bearerAuth(bearerToken.token)
-                        setBody(mapOf("ident" to fnr))
-                        header("Nav-Call-Id", "$callId")
-                        header("no.nav.callid", "$callId")
-                        header("Nav-Consumer-Id", "sparkel-representasjon")
-                        header("no.nav.consumer.id", "sparkel-representasjon")
-                    }.execute()
+    suspend fun hentFullmakt(fnr: String): Result<JsonNode> = Result.success(post(callName = "fullmakt", path = "/api/internbruker/fullmakt/fullmaktsgiver", fnr = fnr))
 
-            Result.success(response.body())
+    internal suspend fun hentFullmaktsforhold(identitetsnummer: Identitetsnummer): List<Fullmaktsforhold> =
+        post(callName = "fullmaktsforhold", path = "/api/v2/internbruker/fullmakt/kan-representeres-av", fnr = identitetsnummer.verdi)
+            .toList()
+            .map { forhold ->
+                Fullmaktsforhold(leserettigheter = forhold["leserettigheter"].toList().map { tema -> tema.asString() }.toSet())
+            }
+
+    private suspend fun post(
+        callName: String,
+        path: String,
+        fnr: String,
+    ): JsonNode {
+        val callId = UUID.randomUUID()
+        return retry(callName, legalExceptions = retryableExceptions) {
+            httpClient
+                .preparePost("$baseUrl$path") {
+                    expectSuccess = true
+                    contentType(ContentType.Application.Json)
+                    accept(ContentType.Application.Json)
+                    val bearerToken = tokenClient.bearerToken(scope).getOrThrow()
+                    bearerAuth(bearerToken.token)
+                    setBody(mapOf("ident" to fnr))
+                    header("Nav-Call-Id", "$callId")
+                    header("no.nav.callid", "$callId")
+                    header("Nav-Consumer-Id", "sparkel-representasjon")
+                    header("no.nav.consumer.id", "sparkel-representasjon")
+                }.execute()
+                .body()
         }
     }
 }

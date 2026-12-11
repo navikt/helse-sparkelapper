@@ -13,8 +13,10 @@ dependencies {
     implementation(libs.ktor.client.apache)
     implementation(libs.ktor.client.content.negotiation)
     implementation(libs.ktor.serialization.jackson3)
+    implementation(libs.sykepenger.libs.logging)
 
     testImplementation(libs.rapids.and.rivers.test)
     testImplementation(libs.mockk)
+    testImplementation(libs.sykepenger.libs.testing)
     testImplementation(libs.wiremock) { exclude(group = "junit") }
 }

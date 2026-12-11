@@ -31,4 +31,5 @@ internal fun createApp(env: Map<String, String>): RapidsConnection =
             )
 
         RepresentasjonRiver(rapidsConnection = this, representasjonClient = representasjonClient)
+        HarFullmaktRiver(rapidsConnection = this, representasjonClient = representasjonClient)
     }
